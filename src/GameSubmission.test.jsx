@@ -1,0 +1,130 @@
+import { describe, expect, it } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import App from './App.jsx'
+import { uploadedImage, setupAppTestEnvironment } from './appTestUtils.js'
+
+setupAppTestEnvironment()
+
+describe('game submission', () => {
+  it('blocks finalization with inline messages for missing flyer assets', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: /\+2/ }))
+    await user.click(screen.getByRole('button', { name: /Finalize game/ }))
+
+    expect(await screen.findByText('Marcus needs reference photo 1 for the flyer.')).toBeTruthy()
+    expect(screen.getByText('Red Team needs a logo for its flyer.')).toBeTruthy()
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('removes the last play-by-play event when undoing a stat action', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: /REBREBOUND/ }))
+    await user.click(screen.getByRole('button', { name: /Undo last action/ }))
+    await user.click(screen.getByRole('button', { name: /Finalize game/ }))
+    await screen.findByRole('dialog', { name: 'Final box score' })
+
+    const payload = JSON.parse(fetch.mock.calls[0][1].body)
+    expect(payload.events).toEqual([])
+    expect(payload.players[0].reb).toBe(0)
+  })
+
+  it('records the selected period on game events', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Current game period' }), 'Q3')
+    await user.click(screen.getByRole('button', { name: 'Game settings' }))
+    expect(screen.queryByLabelText('Quarter / period')).toBeNull()
+    await user.click(screen.getByRole('button', { name: /Save and close/ }))
+    await user.click(screen.getByRole('button', { name: /REBREBOUND/ }))
+    await user.click(screen.getByRole('button', { name: /Finalize game/ }))
+    await screen.findByRole('dialog', { name: 'Final box score' })
+
+    const payload = JSON.parse(fetch.mock.calls[0][1].body)
+    expect(payload.events[0].period).toBe('Q3')
+  })
+
+  it('sends the exact JSON payload with selected images and displays returned flyers', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: 'Game settings' }))
+
+    await user.upload(screen.getByLabelText('Red Team logo upload'), uploadedImage('home.png', 'image/png', 'home'))
+    for (let index = 1; index <= 3; index += 1) {
+      await user.upload(
+        screen.getByLabelText(`Marcus reference photo ${index} upload`),
+        uploadedImage(`marcus-${index}.jpg`, 'image/jpeg', `marcus-${index}`),
+      )
+    }
+    await user.click(screen.getByRole('button', { name: /Save and close/ }))
+    await user.click(screen.getByRole('button', { name: /\+2/ }))
+    await user.click(screen.getByRole('button', { name: /Finalize game/ }))
+    await screen.findByRole('dialog', { name: 'Final box score' })
+
+    const [url, options] = fetch.mock.calls[0]
+    expect(url).toBe('https://servercore-pjwe.onrender.com/api/games/finalize')
+    expect(options.method).toBe('POST')
+    expect(options.headers).toEqual({ 'Content-Type': 'application/json' })
+
+    const expectedPlayers = [
+      {
+        id: 'p1',
+        team: 'Team A',
+        jersey: '3',
+        name: 'Marcus',
+        pts: 2,
+        reb: 0,
+        ast: 0,
+        stl: 0,
+        blk: 0,
+        to: 0,
+        photos: [
+          'data:image/jpeg;base64,bWFyY3VzLTE=',
+          'data:image/jpeg;base64,bWFyY3VzLTI=',
+          'data:image/jpeg;base64,bWFyY3VzLTM=',
+        ],
+      },
+    ]
+
+    expect(JSON.parse(options.body)).toEqual({
+      gameId: expect.stringMatching(/^game-\d{4}-\d\d-\d\dT/),
+      idempotencyKey: expect.stringMatching(/^game-\d{4}-\d\d-\d\dT/),
+      status: 'COMPLETED',
+      startedAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT/),
+      completedAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT/),
+      location: 'Marietta Rec League',
+      events: [{
+        period: 'Q1',
+        playerId: 'p1',
+        action: 'PTS_2',
+        timestamp: expect.stringMatching(/^\d{4}-\d\d-\d\dT/),
+        gameClockSeconds: 0,
+        resultingScore: { teamA: 2, teamB: 0 },
+      }],
+      boxScore: expectedPlayers.map((player) => ({
+        playerId: player.id,
+        name: player.name,
+        jersey: player.jersey,
+        PTS: player.pts,
+        REB: player.reb,
+        AST: player.ast,
+        STL: player.stl,
+        BLK: player.blk,
+        TOV: player.to,
+      })),
+      teamName: 'Red Team',
+      teamLogo: 'data:image/png;base64,aG9tZQ==',
+      players: expectedPlayers,
+    })
+    expect(await screen.findByAltText('Generated flyer for Marcus')).toBeTruthy()
+    expect(screen.getByAltText('Generated flyer for Jordan')).toBeTruthy()
+    expect(screen.getAllByRole('img', { name: /QR code to download flyer for/ })).toHaveLength(2)
+    expect(screen.getByRole('link', { name: 'Download Marcus' }).getAttribute('href'))
+      .toBe('https://api.scorekings.example/games/game-101/flyer/marcus/download')
+    expect(screen.getByRole('link', { name: 'Download Jordan' }).getAttribute('href'))
+      .toBe('https://cdn.scorekings.example/jordan-flyer.png')
+  })
+})
