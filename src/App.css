@@ -1269,47 +1269,6 @@ button {
   cursor: pointer;
 }
 
-.payload-heading {
-  margin: 18px 0 8px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.payload-heading > span {
-  color: #96999d;
-  font-size: 9px;
-  font-weight: 750;
-  letter-spacing: 1.2px;
-}
-
-.payload-heading code {
-  padding: 4px 7px;
-  border: 1px solid #414449;
-  border-radius: 4px;
-  background: #141618;
-  color: #d7ff43;
-  font-family: var(--mono);
-  font-size: 9px;
-}
-
-.payload-code {
-  max-height: 300px;
-  overflow: auto;
-  margin: 0;
-  padding: 14px;
-  border: 1px solid #34373b;
-  border-radius: 8px;
-  background: #121416;
-  color: #d8dfcb;
-  font-family: var(--mono);
-  font-size: 10px;
-  line-height: 1.6;
-  text-align: left;
-  tab-size: 2;
-}
-
 @keyframes pulse {
   from { opacity: 0.5; }
   to { opacity: 1; }

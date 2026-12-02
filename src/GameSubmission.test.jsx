@@ -16,6 +16,8 @@ describe('game submission', () => {
     expect(fetch).toHaveBeenCalledOnce()
     expect(await screen.findByText('Key takeaways for agent outreach')).toBeTruthy()
     expect(screen.getByText('Recorded late-game scoring supports this takeaway.')).toBeTruthy()
+    expect(screen.queryByText('API PAYLOAD')).toBeNull()
+    expect(screen.queryByText(/"analysisMode"/)).toBeNull()
     expect(screen.queryByRole('img', { name: /QR code/ })).toBeNull()
   })
 
@@ -29,7 +31,7 @@ describe('game submission', () => {
 
     const payload = JSON.parse(fetch.mock.calls[0][1].body)
     expect(payload.events).toEqual([])
-    expect(payload.players[0].reb).toBe(0)
+    expect(payload.stats.REB).toBe(0)
   })
 
   it('records the selected period on game events', async () => {
@@ -48,7 +50,7 @@ describe('game submission', () => {
     expect(payload.events[0].period).toBe('Q3')
   })
 
-  it('sends all game data without image fields and displays returned takeaways', async () => {
+  it('sends the selected player stats and events without game or outcome fields', async () => {
     const user = userEvent.setup()
     render(<App />)
     await user.click(screen.getByRole('button', { name: /\+2/ }))
@@ -60,53 +62,27 @@ describe('game submission', () => {
     expect(options.method).toBe('POST')
     expect(options.headers).toEqual({ 'Content-Type': 'application/json' })
 
-    const expectedPlayers = [
-      {
-        id: 'p1',
-        team: 'Team A',
-        jersey: '3',
-        name: 'Marcus',
-        pts: 2,
-        reb: 0,
-        ast: 0,
-        stl: 0,
-        blk: 0,
-        to: 0,
-      },
-    ]
-
     expect(JSON.parse(options.body)).toEqual({
-      gameId: expect.stringMatching(/^game-\d{4}-\d\d-\d\dT/),
-      idempotencyKey: expect.stringMatching(/^game-\d{4}-\d\d-\d\dT/),
-      analysisMode: 'nil_agent_outreach',
-      status: 'COMPLETED',
-      startedAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT/),
-      completedAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT/),
-      location: 'Marietta Rec League',
+      playerId: 'p1',
+      playerName: 'Marcus',
+      stats: { PTS: 2, REB: 0, AST: 0, STL: 0, BLK: 0, TOV: 0 },
       events: [{
         period: 'Q1',
-        playerId: 'p1',
         action: 'PTS_2',
+        points: 2,
         timestamp: expect.stringMatching(/^\d{4}-\d\d-\d\dT/),
         gameClockSeconds: 0,
-        resultingScore: { teamA: 2, teamB: 0 },
       }],
-      boxScore: expectedPlayers.map((player) => ({
-        playerId: player.id,
-        name: player.name,
-        jersey: player.jersey,
-        PTS: player.pts,
-        REB: player.reb,
-        AST: player.ast,
-        STL: player.stl,
-        BLK: player.blk,
-        TOV: player.to,
-      })),
-      teamName: 'Red Team',
-      players: expectedPlayers,
+      timestamps: {
+        startedAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT/),
+        completedAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT/),
+      },
     })
-    expect(JSON.parse(options.body)).not.toHaveProperty('teamLogo')
-    expect(JSON.parse(options.body).players.every((player) => !('photos' in player))).toBe(true)
+    expect(JSON.parse(options.body)).not.toHaveProperty('gameId')
+    expect(JSON.parse(options.body)).not.toHaveProperty('idempotencyKey')
+    expect(JSON.parse(options.body)).not.toHaveProperty('teamName')
+    expect(JSON.parse(options.body).events[0]).not.toHaveProperty('playerId')
+    expect(JSON.parse(options.body).events[0]).not.toHaveProperty('resultingScore')
     expect(await screen.findByText('Key takeaways for agent outreach')).toBeTruthy()
     expect(screen.getByText('Tracked play context')).toBeTruthy()
     expect(screen.getByText('NIL/scouting angle')).toBeTruthy()
@@ -150,7 +126,7 @@ describe('game submission', () => {
     await user.click(screen.getByRole('button', { name: /Finalize game/ }))
 
     expect(await screen.findByText(
-      'The server accepted the game but did not return valid takeaways for every player.',
+      'The server accepted the game but did not return valid takeaways for the selected player.',
     )).toBeTruthy()
   })
 })

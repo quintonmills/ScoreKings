@@ -30,7 +30,6 @@ export const GAME_CLOCK_STORAGE_KEY = 'scorekings-game-clock-v1'
  * @property {GameEventAction} action
  * @property {string} timestamp
  * @property {number} gameClockSeconds
- * @property {{ teamA: number, teamB: number }} resultingScore
  */
 /**
  * @typedef {object} GameAction
@@ -112,9 +111,6 @@ function isValidGameEvent(event) {
     && EVENT_ACTIONS.has(event.action)
     && isValidTimestamp(event.timestamp)
     && isNonNegativeInteger(event.gameClockSeconds)
-    && isRecord(event.resultingScore)
-    && isNonNegativeInteger(event.resultingScore.teamA)
-    && isNonNegativeInteger(event.resultingScore.teamB)
 }
 
 /** @param {unknown} action @returns {action is GameAction} */

@@ -11,7 +11,7 @@ function formatTakeaway(value) {
   return value.trim()
 }
 
-export default function FinalizeModal({ payload, playerTakeaways, requestState, requestMessage, onRetry, onClose }) {
+export default function FinalizeModal({ playerTakeaways, requestState, requestMessage, onRetry, onClose }) {
   return (
     <div className="modal-backdrop" role="presentation">
       <section className="modal finalize-modal" role="dialog" aria-modal="true" aria-labelledby="finalize-title">
@@ -30,11 +30,6 @@ export default function FinalizeModal({ payload, playerTakeaways, requestState, 
           </div>
           {requestState === 'error' && <button type="button" className="retry-button" onClick={onRetry}>Retry</button>}
         </div>
-        <div className="payload-heading">
-          <span>API PAYLOAD</span>
-          <code>POST /api/games/finalize</code>
-        </div>
-        <pre className="payload-code">{JSON.stringify(payload, null, 2)}</pre>
         {playerTakeaways.length > 0 && (
           <section className="generated-takeaways" aria-label="NIL outreach takeaways">
             <h3>Key takeaways for agent outreach</h3>

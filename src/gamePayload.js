@@ -1,13 +1,17 @@
 export const MAX_GAME_PAYLOAD_BYTES = 14 * 1024 * 1024
 
 /** @typedef {import('./gameState.js').Player} Player */
-/** @typedef {import('./gameState.js').GameDetails} GameDetails */
 /** @typedef {import('./gameState.js').GameEvent} GameEvent */
 /**
- * @typedef {object} FinalizeBoxScoreEntry
- * @property {string} playerId
- * @property {string} name
- * @property {string} jersey
+ * @typedef {object} FinalizeEvent
+ * @property {string} period
+ * @property {string} action
+ * @property {number} points
+ * @property {string} timestamp
+ * @property {number} gameClockSeconds
+ */
+/**
+ * @typedef {object} FinalizeStats
  * @property {number} PTS
  * @property {number} REB
  * @property {number} AST
@@ -16,31 +20,12 @@ export const MAX_GAME_PAYLOAD_BYTES = 14 * 1024 * 1024
  * @property {number} TOV
  */
 /**
- * @typedef {object} FinalizePlayer
- * @property {string} id
- * @property {'Team A'} team
- * @property {string} jersey
- * @property {string} name
- * @property {number} pts
- * @property {number} reb
- * @property {number} ast
- * @property {number} stl
- * @property {number} blk
- * @property {number} to
- */
-/**
  * @typedef {object} FinalizePayload
- * @property {string} gameId
- * @property {string} idempotencyKey
- * @property {'nil_agent_outreach'} analysisMode
- * @property {'COMPLETED'} status
- * @property {string} startedAt
- * @property {string} completedAt
- * @property {string} location
- * @property {string} teamName
- * @property {GameEvent[]} events
- * @property {FinalizeBoxScoreEntry[]} boxScore
- * @property {FinalizePlayer[]} players
+ * @property {string} playerId
+ * @property {string} playerName
+ * @property {FinalizeStats} stats
+ * @property {FinalizeEvent[]} events
+ * @property {{ startedAt: string, completedAt: string }} timestamps
  */
 
 /** @param {FinalizePayload} payload */
@@ -50,47 +35,33 @@ export function isFinalizePayloadWithinLimit(payload) {
 
 /**
  * @param {object} input
- * @param {GameDetails} input.game
- * @param {Player[]} input.players
+ * @param {Player} input.player
  * @param {GameEvent[]} input.events
  * @param {string} input.startedAt
  * @param {string} input.completedAt
  * @returns {FinalizePayload}
  */
-export function createFinalizePayload({ game, players, events, startedAt, completedAt }) {
-  const gameId = `game-${startedAt}`
+export function createFinalizePayload({ player, events, startedAt, completedAt }) {
   return {
-    gameId,
-    idempotencyKey: gameId,
-    analysisMode: 'nil_agent_outreach',
-    status: 'COMPLETED',
-    startedAt,
-    completedAt,
-    location: game.location,
-    teamName: game.teamA,
-    events,
-    boxScore: players.map((player) => ({
-      playerId: player.id,
-      name: player.name,
-      jersey: player.jersey,
+    playerId: player.id,
+    playerName: player.name,
+    stats: {
       PTS: player.pts,
       REB: player.reb,
       AST: player.ast,
       STL: player.stl,
       BLK: player.blk,
       TOV: player.to,
-    })),
-    players: players.map(({ id, jersey, name, pts, reb, ast, stl, blk, to }) => ({
-      id,
-      team: 'Team A',
-      jersey,
-      name,
-      pts,
-      reb,
-      ast,
-      stl,
-      blk,
-      to,
-    })),
+    },
+    events: events
+      .filter((event) => event.playerId === player.id)
+      .map((event) => ({
+        period: event.period,
+        action: event.action === 'TO' ? 'TOV' : event.action,
+        points: event.action.startsWith('PTS_') ? Number(event.action.slice(4)) : 0,
+        timestamp: event.timestamp,
+        gameClockSeconds: event.gameClockSeconds,
+      })),
+    timestamps: { startedAt, completedAt },
   }
 }

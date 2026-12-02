@@ -63,11 +63,6 @@ export function useGameController() {
   const recordAction = (action) => {
     if (!activePlayer) return
     const timestamp = new Date().toISOString()
-    const points = action.stat === 'pts' ? action.amount : 0
-    const resultingScore = {
-      teamA: teamAScore + points,
-      teamB: 0,
-    }
     setPlayers((currentPlayers) => currentPlayers.map((player) =>
       player.id === activePlayer.id
         ? { ...player, [action.stat]: player[action.stat] + action.amount }
@@ -79,7 +74,6 @@ export function useGameController() {
       action: action.stat === 'pts' ? `PTS_${action.amount}` : action.stat.toUpperCase(),
       timestamp,
       gameClockSeconds: customClockEnabled ? customClockDurationSeconds - clockSeconds : clockSeconds,
-      resultingScore,
     }])
     setHistory((currentHistory) => [...currentHistory, {
       playerId: activePlayer.id,
@@ -134,9 +128,7 @@ export function useGameController() {
 
   const finalizeGame = () => {
     const nextPayload = createFinalizePayload({
-      game,
-      players,
-      teamAScore,
+      player: activePlayer,
       events,
       startedAt,
       completedAt: new Date().toISOString(),

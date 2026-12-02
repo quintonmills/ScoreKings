@@ -37,16 +37,15 @@ export function useGameSubmission() {
       } catch {
         responseBody = null
       }
-      const expectedPlayerIds = nextPayload.players.map((player) => player.id).sort()
       const returnedPlayerIds = responseBody?.takeaways.map(({ playerId }) => playerId).sort()
       if (
         !responseBody
-        || expectedPlayerIds.length !== returnedPlayerIds?.length
-        || expectedPlayerIds.some((playerId, index) => playerId !== returnedPlayerIds[index])
+        || returnedPlayerIds?.length !== 1
+        || returnedPlayerIds[0] !== nextPayload.playerId
       ) {
         setPlayerTakeaways([])
         setRequestState('error')
-        setRequestMessage('The server accepted the game but did not return valid takeaways for every player.')
+        setRequestMessage('The server accepted the game but did not return valid takeaways for the selected player.')
         return
       }
       setPlayerTakeaways(responseBody.takeaways)

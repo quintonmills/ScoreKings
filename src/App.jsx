@@ -33,7 +33,6 @@ function App() {
       )}
       {gameController.payload && (
         <FinalizeModal
-          payload={gameController.payload}
           playerTakeaways={gameController.playerTakeaways}
           requestState={gameController.requestState}
           requestMessage={gameController.requestMessage}

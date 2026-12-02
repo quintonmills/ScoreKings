@@ -26,13 +26,13 @@ export function setupAppTestEnvironment() {
       status: 200,
       statusText: 'OK',
       text: async () => JSON.stringify({
-        takeaways: JSON.parse(options.body).players.map((player) => ({
-          playerId: player.id,
-          playerName: player.name,
+        takeaways: [{
+          playerId: JSON.parse(options.body).playerId,
+          playerName: JSON.parse(options.body).playerName,
           clutchProduction: 'Recorded late-game scoring supports this takeaway.',
           trackedPlayContext: 'The tracked game events support this takeaway.',
           leverageAngle: 'Supports a focused NIL discussion.',
-        })),
+        }],
       }),
     })))
   })
