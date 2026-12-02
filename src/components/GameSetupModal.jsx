@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { MAX_IMAGE_SIZE_BYTES } from '../gamePayload.js'
 import { formatGameClock, parseGameClock } from '../gameState.js'
 
-function ImageUpload({ id, label, image, onImageChange, requiredMessage }) {
+function ImageUpload({ id, label, image, onImageChange }) {
   const inputRef = useRef(null)
   const [validationMessage, setValidationMessage] = useState('')
 
@@ -45,7 +45,7 @@ function ImageUpload({ id, label, image, onImageChange, requiredMessage }) {
   return (
     <div className="image-upload">
       <label className="image-upload-label" htmlFor={id}>{label}</label>
-      <p id={`${id}-guidance`} className="image-upload-guidance">PNG, JPEG, or WebP · up to 5 MB</p>
+      <p id={`${id}-guidance`} className="image-upload-guidance">Optional · PNG, JPEG, or WebP · up to 5 MB</p>
       {image && (
         <div className="image-preview">
           <img src={image} alt={`${label} preview`} />
@@ -71,17 +71,15 @@ function ImageUpload({ id, label, image, onImageChange, requiredMessage }) {
         accept="image/png,image/jpeg,image/webp"
         aria-label={`${label} upload`}
         aria-describedby={`${id}-guidance`}
-        aria-invalid={Boolean(validationMessage || requiredMessage)}
+        aria-invalid={Boolean(validationMessage)}
         onChange={handleFileChange}
       />
-      {(validationMessage || requiredMessage) && (
-        <p className="image-upload-error" role="alert">{validationMessage || requiredMessage}</p>
-      )}
+      {validationMessage && <p className="image-upload-error" role="alert">{validationMessage}</p>}
     </div>
   )
 }
 
-function TeamEditor({ team, teamKey, title, logo, onLogoChange, requiredLogoMessage, onTeamNameChange }) {
+function TeamEditor({ team, teamKey, title, logo, onLogoChange, onTeamNameChange }) {
   return (
     <section className="team-editor">
       <div className="editor-heading">
@@ -101,13 +99,12 @@ function TeamEditor({ team, teamKey, title, logo, onLogoChange, requiredLogoMess
         label={`${title} logo`}
         image={logo}
         onImageChange={onLogoChange}
-        requiredMessage={requiredLogoMessage}
       />
     </section>
   )
 }
 
-function AthleteEditor({ player, playerNumber, playerImages, requiredPlayerMessages, onPlayerChange, onPlayerImageChange }) {
+function AthleteEditor({ player, playerNumber, playerImages, onPlayerChange, onPlayerImageChange }) {
   return (
     <section className="athlete-editor" aria-labelledby="player-details-title">
       <div className="editor-heading">
@@ -130,7 +127,6 @@ function AthleteEditor({ player, playerNumber, playerImages, requiredPlayerMessa
           label={`${player.name || 'Unnamed athlete'} reference photo ${index + 1}`}
           image={playerImages[player.id]?.[index]}
           onImageChange={(image) => onPlayerImageChange(image, index)}
-          requiredMessage={requiredPlayerMessages[index]}
         />
       ))}
     </section>
@@ -143,7 +139,6 @@ export default function GameSetupModal({
   player,
   activePlayerNumber,
   assets,
-  requiredAssets,
   customClockEnabled,
   customClockDurationSeconds,
   onClockSettingsChange,
@@ -268,7 +263,6 @@ export default function GameSetupModal({
           player={player}
           playerNumber={activePlayerNumber}
           playerImages={assets.players}
-          requiredPlayerMessages={requiredAssets.players[player.id] || []}
           onPlayerChange={onPlayerChange}
           onPlayerImageChange={(image, index) => onAssetChange(player.id, image, index)}
         />
@@ -279,7 +273,6 @@ export default function GameSetupModal({
             title={game.teamA}
             logo={assets.teams.teamA}
             onLogoChange={(image) => onAssetChange('teamA', image)}
-            requiredLogoMessage={requiredAssets.teams.teamA}
             onTeamNameChange={(value) => onGameChange((currentGame) => ({ ...currentGame, teamA: value }))}
           />
         </div>

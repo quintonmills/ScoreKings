@@ -1,19 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createFinalizePayload, getFlyerPlayers, isFinalizePayloadWithinLimit, MAX_GAME_PAYLOAD_BYTES } from './gamePayload.js'
-
-describe('getFlyerPlayers', () => {
-  it('selects one player with points, ranked by points, rebounds, and assists', () => {
-    const players = [
-      { id: 'a', pts: 10, reb: 2, ast: 1 },
-      { id: 'b', pts: 10, reb: 4, ast: 0 },
-      { id: 'c', pts: 10, reb: 4, ast: 2 },
-      { id: 'd', pts: 0, reb: 20, ast: 20 },
-      { id: 'e', pts: 8, reb: 0, ast: 0 },
-    ]
-
-    expect(getFlyerPlayers(players).map((player) => player.id)).toEqual(['c'])
-  })
-})
+import { createFinalizePayload, isFinalizePayloadWithinLimit, MAX_GAME_PAYLOAD_BYTES } from './gamePayload.js'
 
 describe('createFinalizePayload', () => {
   it('sends one team name and its logo under the backend field names', () => {
@@ -49,6 +35,7 @@ describe('createFinalizePayload', () => {
     expect(payload).toEqual({
       gameId: 'game-2026-01-02T03:00:00.000Z',
       idempotencyKey: 'game-2026-01-02T03:00:00.000Z',
+      analysisMode: 'nil_agent_outreach',
       status: 'COMPLETED',
       startedAt: '2026-01-02T03:00:00.000Z',
       completedAt: '2026-01-02T04:00:00.000Z',

@@ -1,15 +1,14 @@
 import { useState } from 'react'
-import { finalizeEndpoint, getFlyerPublicUrl, parseFinalizeResponse } from './gameApi.js'
+import { finalizeEndpoint, parseFinalizeResponse } from './gameApi.js'
 
-/** @typedef {import('./gameApi.js').FlyerGraphic} FlyerGraphic */
 /** @typedef {import('./gamePayload.js').FinalizePayload} FinalizePayload */
-/** @typedef {FlyerGraphic & { publicUrl: string }} ResolvedFlyerGraphic */
+/** @typedef {import('./gameApi.js').PlayerTakeaways} PlayerTakeaways */
 
 export function useGameSubmission() {
   const [requestState, setRequestState] = useState('idle')
   const [requestMessage, setRequestMessage] = useState('')
-  /** @type {[ResolvedFlyerGraphic[], import('react').Dispatch<import('react').SetStateAction<ResolvedFlyerGraphic[]>>]} */
-  const [generatedFlyers, setGeneratedFlyers] = useState([])
+  /** @type {[PlayerTakeaways[], import('react').Dispatch<import('react').SetStateAction<PlayerTakeaways[]>>]} */
+  const [playerTakeaways, setPlayerTakeaways] = useState([])
 
   /** @param {FinalizePayload} nextPayload */
   const sendPayload = async (nextPayload) => {
@@ -32,26 +31,30 @@ export function useGameSubmission() {
         return
       }
       const responseText = await response.text()
-      let responseBody = null
-      if (responseText.trim()) {
-        try {
-          responseBody = parseFinalizeResponse(JSON.parse(responseText))
-        } catch {
-          setGeneratedFlyers([])
-          setRequestState('success')
-          setRequestMessage('The game was accepted, but the server returned an unreadable flyer response.')
-          return
-        }
+      let responseBody
+      try {
+        responseBody = parseFinalizeResponse(JSON.parse(responseText))
+      } catch {
+        responseBody = null
       }
-      const graphics = responseBody?.graphics?.flatMap((graphic) => {
-        const publicUrl = getFlyerPublicUrl(graphic)
-        return publicUrl ? [{ ...graphic, publicUrl }] : []
-      }) || []
-      setGeneratedFlyers(graphics)
+      const expectedPlayerIds = nextPayload.players.map((player) => player.id).sort()
+      const returnedPlayerIds = responseBody?.takeaways.map(({ playerId }) => playerId).sort()
+      if (
+        !responseBody
+        || expectedPlayerIds.length !== returnedPlayerIds?.length
+        || expectedPlayerIds.some((playerId, index) => playerId !== returnedPlayerIds[index])
+      ) {
+        setPlayerTakeaways([])
+        setRequestState('error')
+        setRequestMessage('The server accepted the game but did not return valid takeaways for every player.')
+        return
+      }
+      setPlayerTakeaways(responseBody.takeaways)
       setRequestState('success')
-      setRequestMessage(graphics.length > 0
-        ? 'The game was accepted and your flyers are ready.'
-        : 'The final box score was accepted by the server.')
+      setRequestMessage([
+        `Generated three takeaways for ${responseBody.takeaways.length} ${responseBody.takeaways.length === 1 ? 'player' : 'players'}.`,
+        ...(responseBody.warnings || []),
+      ].join(' '))
     } catch (error) {
       setRequestState('error')
       setRequestMessage(error instanceof TypeError
@@ -63,16 +66,16 @@ export function useGameSubmission() {
   const resetSubmission = () => {
     setRequestState('idle')
     setRequestMessage('')
-    setGeneratedFlyers([])
+    setPlayerTakeaways([])
   }
 
   return {
     requestState,
     requestMessage,
-    generatedFlyers,
+    playerTakeaways,
     setRequestState,
     setRequestMessage,
-    setGeneratedFlyers,
+    setPlayerTakeaways,
     sendPayload,
     resetSubmission,
   }

@@ -7,15 +7,16 @@ import { uploadedImage, setupAppTestEnvironment } from './appTestUtils.js'
 setupAppTestEnvironment()
 
 describe('game submission', () => {
-  it('blocks finalization with inline messages for missing flyer assets', async () => {
+  it('finalizes without optional image assets and displays player takeaways', async () => {
     const user = userEvent.setup()
     render(<App />)
-    await user.click(screen.getByRole('button', { name: /\+2/ }))
     await user.click(screen.getByRole('button', { name: /Finalize game/ }))
 
-    expect(await screen.findByText('Marcus needs reference photo 1 for the flyer.')).toBeTruthy()
-    expect(screen.getByText('Red Team needs a logo for its flyer.')).toBeTruthy()
-    expect(fetch).not.toHaveBeenCalled()
+    expect(await screen.findByRole('dialog', { name: 'Final box score' })).toBeTruthy()
+    expect(fetch).toHaveBeenCalledOnce()
+    expect(await screen.findByText('Key takeaways for agent outreach')).toBeTruthy()
+    expect(screen.getByText('Recorded late-game scoring supports this takeaway.')).toBeTruthy()
+    expect(screen.queryByRole('img', { name: /QR code/ })).toBeNull()
   })
 
   it('removes the last play-by-play event when undoing a stat action', async () => {
@@ -47,7 +48,7 @@ describe('game submission', () => {
     expect(payload.events[0].period).toBe('Q3')
   })
 
-  it('sends the exact JSON payload with selected images and displays returned flyers', async () => {
+  it('sends the exact JSON payload with selected images and displays returned takeaways', async () => {
     const user = userEvent.setup()
     render(<App />)
     await user.click(screen.getByRole('button', { name: 'Game settings' }))
@@ -92,6 +93,7 @@ describe('game submission', () => {
     expect(JSON.parse(options.body)).toEqual({
       gameId: expect.stringMatching(/^game-\d{4}-\d\d-\d\dT/),
       idempotencyKey: expect.stringMatching(/^game-\d{4}-\d\d-\d\dT/),
+      analysisMode: 'nil_agent_outreach',
       status: 'COMPLETED',
       startedAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT/),
       completedAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT/),
@@ -119,12 +121,25 @@ describe('game submission', () => {
       teamLogo: 'data:image/png;base64,aG9tZQ==',
       players: expectedPlayers,
     })
-    expect(await screen.findByAltText('Generated flyer for Marcus')).toBeTruthy()
-    expect(screen.getByAltText('Generated flyer for Jordan')).toBeTruthy()
-    expect(screen.getAllByRole('img', { name: /QR code to download flyer for/ })).toHaveLength(2)
-    expect(screen.getByRole('link', { name: 'Download Marcus' }).getAttribute('href'))
-      .toBe('https://api.scorekings.example/games/game-101/flyer/marcus/download')
-    expect(screen.getByRole('link', { name: 'Download Jordan' }).getAttribute('href'))
-      .toBe('https://cdn.scorekings.example/jordan-flyer.png')
+    expect(await screen.findByText('Key takeaways for agent outreach')).toBeTruthy()
+    expect(screen.getByText('Efficiency & decision-making')).toBeTruthy()
+    expect(screen.getByText('NIL/scouting angle')).toBeTruthy()
+  })
+
+  it('reports an invalid response when the server omits player takeaways', async () => {
+    fetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      statusText: 'OK',
+      text: async () => JSON.stringify({}),
+    })
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.click(screen.getByRole('button', { name: /Finalize game/ }))
+
+    expect(await screen.findByText(
+      'The server accepted the game but did not return valid takeaways for every player.',
+    )).toBeTruthy()
   })
 })

@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { createFinalizePayload, getFlyerPlayers, isFinalizePayloadWithinLimit } from './gamePayload.js'
+import { useState } from 'react'
+import { createFinalizePayload, isFinalizePayloadWithinLimit } from './gamePayload.js'
 import {
   createInitialPlayers,
   getScore,
@@ -25,7 +25,6 @@ export function useGameController() {
   const [history, setHistory] = useState(() => loadedState.history || [])
   const [showSetup, setShowSetup] = useState(false)
   const [payload, setPayload] = useState(null)
-  const [showAssetValidation, setShowAssetValidation] = useState(false)
   const [storageMessage, setStorageMessage] = useState(loadedState.storageError)
   const clock = useGameClock({
     initialClockSeconds: loadedState.clockSeconds,
@@ -54,29 +53,14 @@ export function useGameController() {
   const {
     requestState,
     requestMessage,
-    generatedFlyers,
+    playerTakeaways,
     setRequestState,
     setRequestMessage,
-    setGeneratedFlyers,
+    setPlayerTakeaways,
   } = submission
 
   const activePlayer = players.find((player) => player.id === activePlayerId) || players[0]
   const teamAScore = getScore(players, 'Team A')
-  const flyerPlayers = useMemo(() => getFlyerPlayers(players), [players])
-  const requiredAssets = { teams: {}, players: {} }
-  for (const player of flyerPlayers) {
-    requiredAssets.players[player.id] = [0, 1, 2].map((photoIndex) =>
-      assets.players[player.id]?.[photoIndex]
-        ? ''
-        : `${player.name || 'Unnamed player'} needs reference photo ${photoIndex + 1} for the flyer.`,
-    )
-    if (!assets.teams.teamA) requiredAssets.teams.teamA = `${game.teamA} needs a logo for its flyer.`
-  }
-  const missingAssetMessages = [
-    ...Object.values(requiredAssets.players).flat().filter(Boolean),
-    ...new Set(Object.values(requiredAssets.teams)),
-  ]
-
   /** @param {GameActionDefinition} action */
   const recordAction = (action) => {
     if (!activePlayer) return
@@ -172,13 +156,9 @@ export function useGameController() {
     setShowSetup(false)
     setPayload(null)
     submission.resetSubmission()
-    setShowAssetValidation(false)
   }
 
   const finalizeGame = () => {
-    setShowAssetValidation(true)
-    if (missingAssetMessages.length > 0) return
-
     const nextPayload = createFinalizePayload({
       game,
       players,
@@ -193,7 +173,7 @@ export function useGameController() {
       setRequestMessage('The selected images make the game request too large. Remove or replace images so the JSON stays below 14 MB.')
       return
     }
-    setGeneratedFlyers([])
+    setPlayerTakeaways([])
     setPayload(nextPayload)
     void submission.sendPayload(nextPayload)
   }
@@ -219,11 +199,8 @@ export function useGameController() {
     setPayload,
     requestState,
     requestMessage,
-    generatedFlyers,
-    showAssetValidation,
+    playerTakeaways,
     storageMessage,
-    requiredAssets,
-    missingAssetMessages,
     recordAction,
     undoAction,
     updatePlayer,

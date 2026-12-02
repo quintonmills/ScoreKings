@@ -24,24 +24,18 @@ export function setupAppTestEnvironment() {
   beforeEach(() => {
     storedValues.clear()
     Object.defineProperty(window, 'localStorage', { configurable: true, value: localStorageMock })
-    vi.stubGlobal('fetch', vi.fn(async () => ({
+    vi.stubGlobal('fetch', vi.fn(async (_url, options) => ({
       ok: true,
       status: 200,
       statusText: 'OK',
       text: async () => JSON.stringify({
-        graphics: [
-          {
-            playerId: 'p1',
-            playerName: 'Marcus',
-            publicUrl: 'https://cdn.scorekings.example/marcus-flyer.png',
-            downloadUrl: 'https://api.scorekings.example/games/game-101/flyer/marcus/download',
-          },
-          {
-            playerId: 'p2',
-            playerName: 'Jordan',
-            publicUrl: 'https://cdn.scorekings.example/jordan-flyer.png',
-          },
-        ],
+        takeaways: JSON.parse(options.body).players.map((player) => ({
+          playerId: player.id,
+          playerName: player.name,
+          clutchProduction: 'Recorded late-game scoring supports this takeaway.',
+          efficiencyAndDecisionMaking: 'The tracked game events support this takeaway.',
+          leverageAngle: 'Supports a focused NIL discussion.',
+        })),
       }),
     })))
   })

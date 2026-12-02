@@ -2,31 +2,39 @@ import { describe, expect, it } from 'vitest'
 import { parseFinalizeResponse } from './gameApi.js'
 
 describe('parseFinalizeResponse', () => {
-  it('keeps graphics with valid optional string fields', () => {
+  it('accepts three named takeaways per player, including unsupported null values', () => {
     expect(parseFinalizeResponse({
-      graphics: [
-        { playerId: 'p1', publicUrl: 'https://cdn.example/flyer.png' },
-        { downloadUrl: 'https://cdn.example/download' },
-      ],
+      takeaways: [{
+        playerId: 'p1',
+        playerName: 'Marcus',
+        clutchProduction: 'Recorded 3 points late.',
+        efficiencyAndDecisionMaking: null,
+        leverageAngle: 'Supports a focused NIL discussion.',
+      }],
+      warnings: ['Team records could not be updated.'],
     })).toEqual({
-      graphics: [
-        { playerId: 'p1', publicUrl: 'https://cdn.example/flyer.png' },
-        { downloadUrl: 'https://cdn.example/download' },
-      ],
+      takeaways: [{
+        playerId: 'p1',
+        playerName: 'Marcus',
+        clutchProduction: 'Recorded 3 points late.',
+        efficiencyAndDecisionMaking: null,
+        leverageAngle: 'Supports a focused NIL discussion.',
+      }],
+      warnings: ['Team records could not be updated.'],
     })
   })
 
-  it('discards malformed graphics and handles unexpected response shapes', () => {
+  it('rejects malformed or missing takeaway responses', () => {
     expect(parseFinalizeResponse({
-      graphics: [
-        { publicUrl: 42 },
-        null,
-        { downloadUrl: 'https://cdn.example/download' },
-      ],
-    })).toEqual({
-      graphics: [{ downloadUrl: 'https://cdn.example/download' }],
-    })
-    expect(parseFinalizeResponse({ graphics: 'not-an-array' })).toEqual({})
+      takeaways: [{
+        playerId: 'p1',
+        playerName: 'Marcus',
+        clutchProduction: 3,
+        efficiencyAndDecisionMaking: null,
+        leverageAngle: null,
+      }],
+    })).toBeNull()
+    expect(parseFinalizeResponse({ takeaways: 'not-an-array' })).toBeNull()
     expect(parseFinalizeResponse(null)).toBeNull()
   })
 })

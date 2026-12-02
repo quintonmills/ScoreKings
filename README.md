@@ -33,9 +33,9 @@ Real-time courtside tracking engine that logs single-player, timestamped basketb
 - `src/useGameController.js` coordinates game state, persistence, clock, and finalization.
 - `src/components/GameBoard.jsx` renders the live game controls and stats.
 - `src/components/GameSetupModal.jsx` contains setup, clock, and image-upload controls.
-- `src/components/FinalizeModal.jsx` displays the submitted payload and generated flyers.
+- `src/components/FinalizeModal.jsx` displays the submitted payload and player-specific outreach takeaways.
 - `src/gameState.js` contains game-state defaults, persistence loading, and clock helpers.
-- `src/gameApi.js` contains backend URL configuration and flyer URL validation.
+- `src/gameApi.js` contains backend URL configuration and takeaway-response validation.
 
 ## Getting started
 
@@ -69,8 +69,8 @@ npm run lint     # Run Oxlint
 1. Open **Game setup** to edit player details, the team name, and game location.
 2. Select a player from the roster, then tap a stat button to record an action for that player. Repeat for up to five players.
 3. Use **Undo last action** to reverse the most recent stat entry.
-4. In **Game setup**, select a player from the roster to edit their name, jersey, and three reference photos. All players are assigned to the configured team. Add the team's logo. PNG, JPEG, and WebP images up to 5 MB each are accepted.
-6. Select **Finalize game** to send the box-score payload and required flyer assets to the backend.
+4. In **Game setup**, select a player from the roster to edit their name, jersey, and optional reference photos. All players are assigned to the configured team. A team logo is optional. PNG, JPEG, and WebP images up to 5 MB each are accepted.
+6. Select **Finalize game** to send the full box-score payload and request three NIL outreach takeaways per player. Images remain optional and are included when selected.
 
 The game clock counts up from `00:00` by default. To use a countdown, open **Game setup**, enable **Custom countdown**, enter a duration in `MM:SS`, and select **Apply clock settings**. The countdown stops at zero; applying the setting again after it expires restarts it from the configured duration.
 
@@ -84,7 +84,7 @@ Finalizing a game sends a JSON `POST` request to:
 
 The frontend sends requests directly to `https://servercore-pjwe.onrender.com` in both local development and production. Set `VITE_API_BASE_URL` in the frontend hosting service to override the backend origin (use the backend's public origin without `/api/games/finalize`), then redeploy the frontend. In the Render backend's environment settings, set `CORS_ORIGIN` to the exact frontend origin(s), comma-separated and without paths or trailing slashes. For this deployment, use `https://score-kings-ivory.vercel.app,http://localhost:5173`; add any custom domain or Vercel preview origin you use. Save and redeploy the backend after changing it. The backend defaults to allowing `*` if `CORS_ORIGIN` is unset, so check that it hasn't been set to an outdated or misspelled origin.
 
-The request body follows the backend's `/api/games/finalize` contract: it includes `gameId`, status and timestamps, location, one `teamName`, player stats and optional image data URLs, and events. Each `gameId` is derived from the match's start time and is reused for retries, so separate games do not overwrite the same database record.
+The request body follows the backend's `/api/games/finalize` contract: it includes `analysisMode: "nil_agent_outreach"`, `gameId`, status and timestamps, location, one `teamName`, all player stats and optional image data URLs, and all recorded events. Each `gameId` is derived from the match's start time and is reused for retries, so separate games do not overwrite the same database record.
 
 Example payload:
 
@@ -92,6 +92,7 @@ Example payload:
 {
   "gameId": "game-101",
   "idempotencyKey": "game-101",
+  "analysisMode": "nil_agent_outreach",
   "location": "Marietta Rec League",
   "teamName": "Red Team",
   "teamLogo": "data:image/png;base64,...",
@@ -130,4 +131,4 @@ Example payload:
 }
 ```
 
-The example above shows one player entry; the frontend submits all five roster players and their stats, both in `players` and in the backend's canonical `boxScore` format. The same per-game identifier is sent as `gameId` and `idempotencyKey` so retries update that game instead of creating duplicates. All players use the configured team name, sent as `teamName`; the team logo is sent as `teamLogo`. Game details, player details and stats, the active player, event history, clock, and uploaded logos/photos are saved to browser `localStorage` as you work. Select **Reset Board** to clear that saved game and return to the defaults. Browser storage limits can prevent very large image collections from being saved; the logger displays a warning if persistence fails. The leading scorer needs three reference photos and the configured team needs a logo; the frontend prevents finalization when an asset is missing or the JSON request would reach the backend's 14 MB limit. The backend uses a bundled flyer image as broad visual art direction, while the model is instructed to create an original composition. The flyer focuses on the athlete name, jersey, team, and points total. Uploaded reference photos are included for each player, allowing the backend to generate graphics for multiple eligible players. Every returned `graphics[]` entry is displayed with its image, a QR code for that graphic's download URL, and a direct link; if a download URL is missing or invalid, the public image URL is used instead.
+The example above shows one player entry; the frontend submits the full roster and stats, both in `players` and in the backend's canonical `boxScore` format. The same per-game identifier is sent as `gameId` and `idempotencyKey` so retries update that game instead of creating duplicates. All players use the configured team name, sent as `teamName`. Game details, player details and stats, the active player, event history, clock, and any uploaded logos/photos are saved to browser `localStorage` as you work. Select **Reset Board** to clear that saved game and return to the defaults. The backend uses the game's events and player stats to return exactly three evidence-grounded takeaways per roster player: clutch production, efficiency and decision-making, and a NIL/scouting angle. Unsupported takeaways are shown as unavailable instead of being invented. Images are optional and are not sent to OpenAI for this analysis. The frontend still enforces the backend's 14 MB request limit.

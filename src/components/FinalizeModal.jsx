@@ -1,7 +1,10 @@
-import { QRCodeSVG } from 'qrcode.react'
-import { getFlyerDownloadUrl, getFlyerPublicUrl } from '../gameApi.js'
+const takeawayLabels = {
+  clutchProduction: 'Clutch production',
+  efficiencyAndDecisionMaking: 'Efficiency & decision-making',
+  leverageAngle: 'NIL/scouting angle',
+}
 
-export default function FinalizeModal({ payload, graphics, requestState, requestMessage, onRetry, onClose }) {
+export default function FinalizeModal({ payload, playerTakeaways, requestState, requestMessage, onRetry, onClose }) {
   return (
     <div className="modal-backdrop" role="presentation">
       <section className="modal finalize-modal" role="dialog" aria-modal="true" aria-labelledby="finalize-title">
@@ -15,7 +18,7 @@ export default function FinalizeModal({ payload, graphics, requestState, request
         <div className={`request-status status-${requestState}`} role="status">
           <span className="status-indicator" />
           <div>
-            <strong>{requestState === 'sending' ? 'Sending game data' : requestState === 'success' ? 'Game sent successfully' : 'Could not reach backend'}</strong>
+            <strong>{requestState === 'sending' ? 'Sending game data' : requestState === 'success' ? 'Game sent successfully' : 'Finalization failed'}</strong>
             <p>{requestMessage}</p>
           </div>
           {requestState === 'error' && <button type="button" className="retry-button" onClick={onRetry}>Retry</button>}
@@ -25,50 +28,28 @@ export default function FinalizeModal({ payload, graphics, requestState, request
           <code>POST /api/games/finalize</code>
         </div>
         <pre className="payload-code">{JSON.stringify(payload, null, 2)}</pre>
-        {graphics.length > 0 && (
-          <section className="generated-flyers" aria-label="Generated flyers">
-            <h3>Generated flyers</h3>
-            <div className="generated-flyer-list">
-              {graphics.map((graphic, index) => {
-                const publicUrl = getFlyerPublicUrl(graphic)
-                const downloadUrl = getFlyerDownloadUrl(graphic)
-                const flyerName = graphic.playerName || `Flyer ${index + 1}`
-
-                return (
-                  <article className="generated-flyer-card" key={`${publicUrl}-${index}`}>
-                    <a href={publicUrl} target="_blank" rel="noreferrer">
-                      <img src={publicUrl} alt={`Generated flyer for ${flyerName}`} />
-                      <span>Open {flyerName}</span>
-                    </a>
-                    {downloadUrl ? (
-                      <>
-                        <div className="flyer-qr">
-                          <QRCodeSVG
-                            value={downloadUrl}
-                            size={132}
-                            level="M"
-                            marginSize={4}
-                            role="img"
-                            aria-label={`QR code to download flyer for ${flyerName}`}
-                          />
-                        </div>
-                        <a className="flyer-download-link" href={downloadUrl} target="_blank" rel="noreferrer">
-                          Download {flyerName}
-                        </a>
-                      </>
-                    ) : (
-                      <p className="flyer-qr-unavailable" role="status">
-                        A QR code is unavailable because the server did not return a valid flyer URL.
-                      </p>
-                    )}
-                  </article>
-                )
-              })}
+        {playerTakeaways.length > 0 && (
+          <section className="generated-takeaways" aria-label="NIL outreach takeaways">
+            <h3>Key takeaways for agent outreach</h3>
+            <div className="takeaway-player-list">
+              {playerTakeaways.map((player) => (
+                <article className="takeaway-player-card" key={player.playerId}>
+                  <h4>{player.playerName}</h4>
+                  <dl>
+                    {Object.entries(takeawayLabels).map(([field, label]) => (
+                      <div className="takeaway-item" key={field}>
+                        <dt>{label}</dt>
+                        <dd>{player[field] || 'Not enough supported game data for this takeaway.'}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </article>
+              ))}
             </div>
           </section>
         )}
         <div className="modal-footer">
-          <span>Ready for your ScoreKings backend.</span>
+          <span>Evidence-grounded game analysis for outreach.</span>
           <button type="button" className="primary-button" onClick={onClose}>Done <span>✓</span></button>
         </div>
       </section>

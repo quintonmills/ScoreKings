@@ -35,6 +35,7 @@ export const MAX_GAME_PAYLOAD_BYTES = 14 * 1024 * 1024
  * @typedef {object} FinalizePayload
  * @property {string} gameId
  * @property {string} idempotencyKey
+ * @property {'nil_agent_outreach'} analysisMode
  * @property {'COMPLETED'} status
  * @property {string} startedAt
  * @property {string} completedAt
@@ -45,18 +46,6 @@ export const MAX_GAME_PAYLOAD_BYTES = 14 * 1024 * 1024
  * @property {FinalizeBoxScoreEntry[]} boxScore
  * @property {FinalizePlayer[]} players
  */
-
-/** @param {Player[]} players */
-export function getFlyerPlayers(players) {
-  return [...players]
-    .filter((player) => player.pts >= 1)
-    .sort((playerA, playerB) =>
-      playerB.pts - playerA.pts
-      || playerB.reb - playerA.reb
-      || playerB.ast - playerA.ast,
-    )
-    .slice(0, 1)
-}
 
 /** @param {FinalizePayload} payload */
 export function isFinalizePayloadWithinLimit(payload) {
@@ -79,6 +68,7 @@ export function createFinalizePayload({ game, players, assets, events, startedAt
   return {
     gameId,
     idempotencyKey: gameId,
+    analysisMode: 'nil_agent_outreach',
     status: 'COMPLETED',
     startedAt,
     completedAt,

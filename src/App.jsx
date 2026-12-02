@@ -22,9 +22,6 @@ function App() {
             (player) => player.id === gameController.activePlayer.id,
           ) + 1}
           assets={gameController.assets}
-          requiredAssets={gameController.showAssetValidation
-            ? gameController.requiredAssets
-            : { teams: {}, players: {} }}
           customClockEnabled={gameController.customClockEnabled}
           customClockDurationSeconds={gameController.customClockDurationSeconds}
           onClockSettingsChange={gameController.updateClockSettings}
@@ -39,7 +36,7 @@ function App() {
       {gameController.payload && (
         <FinalizeModal
           payload={gameController.payload}
-          graphics={gameController.generatedFlyers}
+          playerTakeaways={gameController.playerTakeaways}
           requestState={gameController.requestState}
           requestMessage={gameController.requestMessage}
           onRetry={() => void gameController.sendPayload(gameController.payload)}

@@ -15,7 +15,7 @@ describe('game setup', () => {
 
     const preview = await screen.findByAltText('Marcus reference photo 1 preview')
     expect(preview.getAttribute('src')).toMatch(/^data:image\/png;base64,/)
-    expect(screen.getAllByText('PNG, JPEG, or WebP · up to 5 MB').length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/Optional · PNG, JPEG, or WebP/).length).toBeGreaterThan(0)
 
     await user.click(screen.getByRole('button', { name: 'Replace' }))
     await user.upload(input, uploadedImage('replacement.webp', 'image/webp', 'replacement'))

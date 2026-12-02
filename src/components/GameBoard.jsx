@@ -15,8 +15,6 @@ export default function GameBoard({
   setIsClockRunning,
   history,
   storageMessage,
-  showAssetValidation,
-  missingAssetMessages,
   requestState,
   requestMessage,
   recordAction,
@@ -156,15 +154,6 @@ export default function GameBoard({
               Finalize game <span>→</span>
             </button>
           </div>
-          {showAssetValidation && missingAssetMessages.length > 0 && (
-            <div className="finalize-validation" role="alert">
-              <strong>Flyer assets are required before finalizing:</strong>
-              <ul>
-                {missingAssetMessages.map((message) => <li key={message}>{message}</li>)}
-              </ul>
-              <span>Open Game setup to add the missing images.</span>
-            </div>
-          )}
           {requestState === 'error' && requestMessage.includes('below 14 MB') && (
             <p className="finalize-validation" role="alert">{requestMessage}</p>
           )}
