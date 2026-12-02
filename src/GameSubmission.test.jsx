@@ -108,8 +108,33 @@ describe('game submission', () => {
     expect(JSON.parse(options.body)).not.toHaveProperty('teamLogo')
     expect(JSON.parse(options.body).players.every((player) => !('photos' in player))).toBe(true)
     expect(await screen.findByText('Key takeaways for agent outreach')).toBeTruthy()
-    expect(screen.getByText('Efficiency & decision-making')).toBeTruthy()
+    expect(screen.getByText('Tracked play context')).toBeTruthy()
     expect(screen.getByText('NIL/scouting angle')).toBeTruthy()
+  })
+
+  it('renders fallback copy for null takeaway values', async () => {
+    fetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      statusText: 'OK',
+      text: async () => JSON.stringify({
+        takeaways: [{
+          playerId: 'p1',
+          playerName: 'Marcus',
+          clutchProduction: null,
+          trackedPlayContext: 'null',
+          leverageAngle: '',
+        }],
+      }),
+    })
+
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: /Finalize game/ }))
+
+    expect(await screen.findByText('Tracked play context')).toBeTruthy()
+    expect(screen.getAllByText('Not enough supported game data for this takeaway.')).toHaveLength(3)
+    expect(screen.queryByText('null', { exact: true })).toBeNull()
   })
 
   it('reports an invalid response when the server omits player takeaways', async () => {

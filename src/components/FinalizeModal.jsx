@@ -1,7 +1,14 @@
 const takeawayLabels = {
   clutchProduction: 'Clutch production',
-  efficiencyAndDecisionMaking: 'Efficiency & decision-making',
+  trackedPlayContext: 'Tracked play context',
   leverageAngle: 'NIL/scouting angle',
+}
+
+function formatTakeaway(value) {
+  if (typeof value !== 'string' || !value.trim() || /^null$/i.test(value.trim())) {
+    return 'Not enough supported game data for this takeaway.'
+  }
+  return value.trim()
 }
 
 export default function FinalizeModal({ payload, playerTakeaways, requestState, requestMessage, onRetry, onClose }) {
@@ -39,7 +46,7 @@ export default function FinalizeModal({ payload, playerTakeaways, requestState, 
                     {Object.entries(takeawayLabels).map(([field, label]) => (
                       <div className="takeaway-item" key={field}>
                         <dt>{label}</dt>
-                        <dd>{player[field] || 'Not enough supported game data for this takeaway.'}</dd>
+                        <dd>{formatTakeaway(player[field])}</dd>
                       </div>
                     ))}
                   </dl>

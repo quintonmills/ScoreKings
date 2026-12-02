@@ -8,7 +8,7 @@ export const finalizeEndpoint = `${apiBaseUrl}/api/games/finalize`
  * @property {string} playerId
  * @property {string} playerName
  * @property {string | null} clutchProduction
- * @property {string | null} efficiencyAndDecisionMaking
+ * @property {string | null} trackedPlayContext
  * @property {string | null} leverageAngle
  */
 /**
@@ -19,7 +19,7 @@ export const finalizeEndpoint = `${apiBaseUrl}/api/games/finalize`
 
 const takeawayFields = [
   'clutchProduction',
-  'efficiencyAndDecisionMaking',
+  'trackedPlayContext',
   'leverageAngle',
 ]
 

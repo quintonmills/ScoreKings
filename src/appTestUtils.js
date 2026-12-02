@@ -30,7 +30,7 @@ export function setupAppTestEnvironment() {
           playerId: player.id,
           playerName: player.name,
           clutchProduction: 'Recorded late-game scoring supports this takeaway.',
-          efficiencyAndDecisionMaking: 'The tracked game events support this takeaway.',
+          trackedPlayContext: 'The tracked game events support this takeaway.',
           leverageAngle: 'Supports a focused NIL discussion.',
         })),
       }),
