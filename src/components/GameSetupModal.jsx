@@ -1,85 +1,7 @@
-import { useRef, useState } from 'react'
-import { MAX_IMAGE_SIZE_BYTES } from '../gamePayload.js'
+import { useState } from 'react'
 import { formatGameClock, parseGameClock } from '../gameState.js'
 
-function ImageUpload({ id, label, image, onImageChange }) {
-  const inputRef = useRef(null)
-  const [validationMessage, setValidationMessage] = useState('')
-
-  const handleFileChange = (event) => {
-    const file = event.target.files?.[0]
-    if (!file) return
-
-    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
-      setValidationMessage('Choose a PNG, JPEG, or WebP image.')
-      event.target.value = ''
-      return
-    }
-    if (file.size > MAX_IMAGE_SIZE_BYTES) {
-      setValidationMessage('Choose an image that is 5 MB or smaller.')
-      event.target.value = ''
-      return
-    }
-
-    const reader = new FileReader()
-    reader.onload = () => {
-      if (typeof reader.result !== 'string') {
-        setValidationMessage('The selected image could not be read. Try another file.')
-        return
-      }
-      onImageChange(reader.result)
-      setValidationMessage('')
-    }
-    reader.onerror = () => {
-      setValidationMessage('The selected image could not be read. Try another file.')
-    }
-    reader.readAsDataURL(file)
-  }
-
-  const removeImage = () => {
-    onImageChange(null)
-    setValidationMessage('')
-    if (inputRef.current) inputRef.current.value = ''
-  }
-
-  return (
-    <div className="image-upload">
-      <label className="image-upload-label" htmlFor={id}>{label}</label>
-      <p id={`${id}-guidance`} className="image-upload-guidance">Optional · PNG, JPEG, or WebP · up to 5 MB</p>
-      {image && (
-        <div className="image-preview">
-          <img src={image} alt={`${label} preview`} />
-          <div className="image-preview-actions">
-            <button
-              type="button"
-              onClick={() => {
-                if (inputRef.current) inputRef.current.value = ''
-                inputRef.current?.click()
-              }}
-            >
-              Replace
-            </button>
-            <button type="button" onClick={removeImage}>Remove</button>
-          </div>
-        </div>
-      )}
-      <input
-        ref={inputRef}
-        id={id}
-        className="image-file-input"
-        type="file"
-        accept="image/png,image/jpeg,image/webp"
-        aria-label={`${label} upload`}
-        aria-describedby={`${id}-guidance`}
-        aria-invalid={Boolean(validationMessage)}
-        onChange={handleFileChange}
-      />
-      {validationMessage && <p className="image-upload-error" role="alert">{validationMessage}</p>}
-    </div>
-  )
-}
-
-function TeamEditor({ team, teamKey, title, logo, onLogoChange, onTeamNameChange }) {
+function TeamEditor({ team, title, onTeamNameChange }) {
   return (
     <section className="team-editor">
       <div className="editor-heading">
@@ -94,17 +16,11 @@ function TeamEditor({ team, teamKey, title, logo, onLogoChange, onTeamNameChange
           placeholder="Team name"
         />
       </label>
-      <ImageUpload
-        id={`${teamKey}-logo`}
-        label={`${title} logo`}
-        image={logo}
-        onImageChange={onLogoChange}
-      />
     </section>
   )
 }
 
-function AthleteEditor({ player, playerNumber, playerImages, onPlayerChange, onPlayerImageChange }) {
+function AthleteEditor({ player, playerNumber, onPlayerChange }) {
   return (
     <section className="athlete-editor" aria-labelledby="player-details-title">
       <div className="editor-heading">
@@ -120,15 +36,6 @@ function AthleteEditor({ player, playerNumber, playerImages, onPlayerChange, onP
           <input value={player.jersey} onChange={(event) => onPlayerChange('jersey', event.target.value)} />
         </label>
       </div>
-      {[0, 1, 2].map((index) => (
-        <ImageUpload
-          key={`${player.id}-photo-${index + 1}`}
-          id={`player-${player.id}-photo-${index + 1}`}
-          label={`${player.name || 'Unnamed athlete'} reference photo ${index + 1}`}
-          image={playerImages[player.id]?.[index]}
-          onImageChange={(image) => onPlayerImageChange(image, index)}
-        />
-      ))}
     </section>
   )
 }
@@ -138,11 +45,9 @@ export default function GameSetupModal({
   players,
   player,
   activePlayerNumber,
-  assets,
   customClockEnabled,
   customClockDurationSeconds,
   onClockSettingsChange,
-  onAssetChange,
   onGameChange,
   onPlayerChange,
   onPlayerSelect,
@@ -262,17 +167,12 @@ export default function GameSetupModal({
         <AthleteEditor
           player={player}
           playerNumber={activePlayerNumber}
-          playerImages={assets.players}
           onPlayerChange={onPlayerChange}
-          onPlayerImageChange={(image, index) => onAssetChange(player.id, image, index)}
         />
         <div className="team-editors">
           <TeamEditor
             team="Team A"
-            teamKey="teamA"
             title={game.teamA}
-            logo={assets.teams.teamA}
-            onLogoChange={(image) => onAssetChange('teamA', image)}
             onTeamNameChange={(value) => onGameChange((currentGame) => ({ ...currentGame, teamA: value }))}
           />
         </div>

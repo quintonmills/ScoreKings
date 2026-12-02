@@ -20,7 +20,10 @@ const savedGame = {
     blk: 0,
     to: 0,
   }],
-  assets: { teams: { teamA: null }, players: {} },
+  assets: {
+    teams: { teamA: 'data:image/png;base64,dGVhbQ==' },
+    players: { p1: ['data:image/jpeg;base64,cGhvdG8='] },
+  },
   activePlayerId: 'p1',
   events: [],
   startedAt: '2026-11-15T12:00:00.000Z',
@@ -69,7 +72,7 @@ describe('loadGameState clock checkpoints', () => {
 })
 
 describe('loadGameState saved-data validation', () => {
-  it('rejects invalid game, player, event, history, and asset data', () => {
+  it('rejects invalid game, player, event, and history data', () => {
     const invalidStates = [
       { ...savedGame, game: { ...savedGame.game, period: 'Q5' } },
       { ...savedGame, players: [{ ...savedGame.players[0], pts: -1 }] },
@@ -77,8 +80,6 @@ describe('loadGameState saved-data validation', () => {
       { ...savedGame, players: [savedGame.players[0], savedGame.players[0]] },
       { ...savedGame, events: [{ playerId: 'p1', action: 'BAD' }] },
       { ...savedGame, history: [{ playerId: 'p1', stat: 'pts', amount: 0 }] },
-      { ...savedGame, assets: { teams: { teamA: 'not-an-image' }, players: {} } },
-      { ...savedGame, assets: { teams: { teamA: null }, players: { p1: [null, null, null, null] } } },
     ]
 
     for (const invalidState of invalidStates) {
@@ -87,17 +88,29 @@ describe('loadGameState saved-data validation', () => {
     }
   })
 
-  it('continues to load valid version 1 saves with clock defaults', () => {
+  it('migrates valid version 1 saves with clock defaults', () => {
     const versionOneSave = { ...savedGame, version: 1 }
     delete versionOneSave.customClockEnabled
     delete versionOneSave.customClockDurationSeconds
     window.localStorage.setItem(GAME_STORAGE_KEY, JSON.stringify(versionOneSave))
 
     expect(loadGameState()).toMatchObject({
-      version: 1,
+      version: 3,
       customClockEnabled: false,
       customClockDurationSeconds: 600,
       storageError: '',
     })
+  })
+
+  it('migrates saved image uploads out of the game state', () => {
+    window.localStorage.setItem(GAME_STORAGE_KEY, JSON.stringify(savedGame))
+
+    expect(loadGameState()).toMatchObject({
+      version: 3,
+      customClockEnabled: false,
+      customClockDurationSeconds: 600,
+      storageError: '',
+    })
+    expect(loadGameState()).not.toHaveProperty('assets')
   })
 })

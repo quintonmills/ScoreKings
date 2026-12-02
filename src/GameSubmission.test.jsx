@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App.jsx'
-import { uploadedImage, setupAppTestEnvironment } from './appTestUtils.js'
+import { setupAppTestEnvironment } from './appTestUtils.js'
 
 setupAppTestEnvironment()
 
 describe('game submission', () => {
-  it('finalizes without optional image assets and displays player takeaways', async () => {
+  it('finalizes without image assets and displays player takeaways', async () => {
     const user = userEvent.setup()
     render(<App />)
     await user.click(screen.getByRole('button', { name: /Finalize game/ }))
@@ -48,19 +48,9 @@ describe('game submission', () => {
     expect(payload.events[0].period).toBe('Q3')
   })
 
-  it('sends the exact JSON payload with selected images and displays returned takeaways', async () => {
+  it('sends all game data without image fields and displays returned takeaways', async () => {
     const user = userEvent.setup()
     render(<App />)
-    await user.click(screen.getByRole('button', { name: 'Game settings' }))
-
-    await user.upload(screen.getByLabelText('Red Team logo upload'), uploadedImage('home.png', 'image/png', 'home'))
-    for (let index = 1; index <= 3; index += 1) {
-      await user.upload(
-        screen.getByLabelText(`Marcus reference photo ${index} upload`),
-        uploadedImage(`marcus-${index}.jpg`, 'image/jpeg', `marcus-${index}`),
-      )
-    }
-    await user.click(screen.getByRole('button', { name: /Save and close/ }))
     await user.click(screen.getByRole('button', { name: /\+2/ }))
     await user.click(screen.getByRole('button', { name: /Finalize game/ }))
     await screen.findByRole('dialog', { name: 'Final box score' })
@@ -82,11 +72,6 @@ describe('game submission', () => {
         stl: 0,
         blk: 0,
         to: 0,
-        photos: [
-          'data:image/jpeg;base64,bWFyY3VzLTE=',
-          'data:image/jpeg;base64,bWFyY3VzLTI=',
-          'data:image/jpeg;base64,bWFyY3VzLTM=',
-        ],
       },
     ]
 
@@ -118,9 +103,10 @@ describe('game submission', () => {
         TOV: player.to,
       })),
       teamName: 'Red Team',
-      teamLogo: 'data:image/png;base64,aG9tZQ==',
       players: expectedPlayers,
     })
+    expect(JSON.parse(options.body)).not.toHaveProperty('teamLogo')
+    expect(JSON.parse(options.body).players.every((player) => !('photos' in player))).toBe(true)
     expect(await screen.findByText('Key takeaways for agent outreach')).toBeTruthy()
     expect(screen.getByText('Efficiency & decision-making')).toBeTruthy()
     expect(screen.getByText('NIL/scouting angle')).toBeTruthy()

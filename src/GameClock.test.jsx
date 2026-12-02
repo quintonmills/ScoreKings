@@ -112,7 +112,7 @@ describe('game clock', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: 'Apply clock settings' }))
     expect(JSON.parse(window.localStorage.getItem('scorekings-game-state-v1'))).toMatchObject({
-      version: 2,
+      version: 3,
       customClockEnabled: true,
       customClockDurationSeconds: 75,
       clockSeconds: 75,

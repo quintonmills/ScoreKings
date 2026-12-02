@@ -1,9 +1,7 @@
-export const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024
 export const MAX_GAME_PAYLOAD_BYTES = 14 * 1024 * 1024
 
 /** @typedef {import('./gameState.js').Player} Player */
 /** @typedef {import('./gameState.js').GameDetails} GameDetails */
-/** @typedef {import('./gameState.js').GameAssets} GameAssets */
 /** @typedef {import('./gameState.js').GameEvent} GameEvent */
 /**
  * @typedef {object} FinalizeBoxScoreEntry
@@ -29,7 +27,6 @@ export const MAX_GAME_PAYLOAD_BYTES = 14 * 1024 * 1024
  * @property {number} stl
  * @property {number} blk
  * @property {number} to
- * @property {string[]} [photos]
  */
 /**
  * @typedef {object} FinalizePayload
@@ -41,7 +38,6 @@ export const MAX_GAME_PAYLOAD_BYTES = 14 * 1024 * 1024
  * @property {string} completedAt
  * @property {string} location
  * @property {string} teamName
- * @property {string} [teamLogo]
  * @property {GameEvent[]} events
  * @property {FinalizeBoxScoreEntry[]} boxScore
  * @property {FinalizePlayer[]} players
@@ -56,14 +52,12 @@ export function isFinalizePayloadWithinLimit(payload) {
  * @param {object} input
  * @param {GameDetails} input.game
  * @param {Player[]} input.players
- * @param {GameAssets} input.assets
- * @param {number} input.teamAScore
  * @param {GameEvent[]} input.events
  * @param {string} input.startedAt
  * @param {string} input.completedAt
  * @returns {FinalizePayload}
  */
-export function createFinalizePayload({ game, players, assets, events, startedAt, completedAt }) {
+export function createFinalizePayload({ game, players, events, startedAt, completedAt }) {
   const gameId = `game-${startedAt}`
   return {
     gameId,
@@ -74,7 +68,6 @@ export function createFinalizePayload({ game, players, assets, events, startedAt
     completedAt,
     location: game.location,
     teamName: game.teamA,
-    ...(assets.teams.teamA ? { teamLogo: assets.teams.teamA } : {}),
     events,
     boxScore: players.map((player) => ({
       playerId: player.id,
@@ -98,9 +91,6 @@ export function createFinalizePayload({ game, players, assets, events, startedAt
       stl,
       blk,
       to,
-      ...(assets.players[id]?.some(Boolean)
-        ? { photos: assets.players[id].filter(Boolean) }
-        : {}),
     })),
   }
 }

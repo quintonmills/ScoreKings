@@ -19,7 +19,6 @@ export function useGameController() {
   const [activePlayerId, setActivePlayerId] = useState(() =>
     loadedState.activePlayerId || loadedState.players?.[0]?.id || 'p1',
   )
-  const [assets, setAssets] = useState(() => loadedState.assets || { teams: { teamA: null }, players: {} })
   const [events, setEvents] = useState(() => loadedState.events || [])
   const [startedAt, setStartedAt] = useState(() => loadedState.startedAt || new Date().toISOString())
   const [history, setHistory] = useState(() => loadedState.history || [])
@@ -36,7 +35,6 @@ export function useGameController() {
   const persistence = useGamePersistence({
     game,
     players,
-    assets,
     activePlayerId,
     events,
     startedAt,
@@ -118,29 +116,6 @@ export function useGameController() {
     setPlayers(remainingPlayers)
     setEvents((currentEvents) => currentEvents.filter((event) => event.playerId !== playerId))
     setHistory((currentHistory) => currentHistory.filter((action) => action.playerId !== playerId))
-    setAssets((currentAssets) => {
-      const remainingPlayerAssets = { ...currentAssets.players }
-      delete remainingPlayerAssets[playerId]
-      return { ...currentAssets, players: remainingPlayerAssets }
-    })
-  }
-
-  /**
-   * @param {string} key
-   * @param {string | null} image
-   * @param {number} [photoIndex]
-   */
-  const updateAsset = (key, image, photoIndex) => {
-    setAssets((currentAssets) => {
-      if (key === 'teamA') {
-        return { ...currentAssets, teams: { ...currentAssets.teams, [key]: image } }
-      }
-      const playersWithImage = { ...currentAssets.players }
-      const playerImages = [...(playersWithImage[key] || [null, null, null])]
-      playerImages[photoIndex] = image
-      playersWithImage[key] = playerImages
-      return { ...currentAssets, players: playersWithImage }
-    })
   }
 
   const resetBoard = () => {
@@ -148,7 +123,6 @@ export function useGameController() {
     setGame(initialGame)
     setPlayers(createInitialPlayers())
     setActivePlayerId('p1')
-    setAssets({ teams: { teamA: null }, players: {} })
     setEvents([])
     setStartedAt(new Date().toISOString())
     clock.resetClock()
@@ -162,7 +136,6 @@ export function useGameController() {
     const nextPayload = createFinalizePayload({
       game,
       players,
-      assets,
       teamAScore,
       events,
       startedAt,
@@ -170,7 +143,7 @@ export function useGameController() {
     })
     if (!isFinalizePayloadWithinLimit(nextPayload)) {
       setRequestState('error')
-      setRequestMessage('The selected images make the game request too large. Remove or replace images so the JSON stays below 14 MB.')
+      setRequestMessage('The game request exceeds the backend 14 MB limit.')
       return
     }
     setPlayerTakeaways([])
@@ -184,7 +157,6 @@ export function useGameController() {
     players,
     activePlayer,
     setActivePlayerId,
-    assets,
     teamAScore,
     clockSeconds,
     setClockSeconds,
@@ -205,7 +177,6 @@ export function useGameController() {
     undoAction,
     updatePlayer,
     removePlayer,
-    updateAsset,
     updateClockSettings: clock.updateClockSettings,
     resetBoard,
     sendPayload: submission.sendPayload,

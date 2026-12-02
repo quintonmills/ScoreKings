@@ -4,9 +4,6 @@ import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App.jsx'
 
-export const uploadedImage = (name = 'photo.png', type = 'image/png', contents = 'image-bytes') =>
-  new File([contents], name, { type })
-
 const storedValues = new Map()
 export const localStorageMock = {
   getItem: (key) => storedValues.get(key) ?? null,

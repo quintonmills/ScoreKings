@@ -12,7 +12,6 @@ export function useGamePersistence(gameState, { hadLoadError, setStorageMessage 
   const {
     game,
     players,
-    assets,
     activePlayerId,
     events,
     startedAt,
@@ -30,10 +29,9 @@ export function useGamePersistence(gameState, { hadLoadError, setStorageMessage 
 
     try {
       window.localStorage.setItem(GAME_STORAGE_KEY, JSON.stringify({
-        version: 2,
+        version: 3,
         game,
         players,
-        assets,
         activePlayerId,
         events,
         startedAt,
@@ -44,12 +42,11 @@ export function useGamePersistence(gameState, { hadLoadError, setStorageMessage 
       }))
       setStorageMessage('')
     } catch {
-      setStorageMessage('Game data could not be saved in this browser. Check available storage or remove large images.')
+      setStorageMessage('Game data could not be saved in this browser. Check available storage.')
     }
   }, [
     game,
     players,
-    assets,
     activePlayerId,
     events,
     startedAt,

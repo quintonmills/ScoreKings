@@ -32,7 +32,7 @@ Real-time courtside tracking engine that logs single-player, timestamped basketb
 - `src/App.jsx` composes the dashboard and modal components.
 - `src/useGameController.js` coordinates game state, persistence, clock, and finalization.
 - `src/components/GameBoard.jsx` renders the live game controls and stats.
-- `src/components/GameSetupModal.jsx` contains setup, clock, and image-upload controls.
+- `src/components/GameSetupModal.jsx` contains player, team, and clock setup.
 - `src/components/FinalizeModal.jsx` displays the submitted payload and player-specific outreach takeaways.
 - `src/gameState.js` contains game-state defaults, persistence loading, and clock helpers.
 - `src/gameApi.js` contains backend URL configuration and takeaway-response validation.
@@ -69,7 +69,7 @@ npm run lint     # Run Oxlint
 1. Open **Game setup** to edit player details, the team name, and game location.
 2. Select a player from the roster, then tap a stat button to record an action for that player. Repeat for up to five players.
 3. Use **Undo last action** to reverse the most recent stat entry.
-4. In **Game setup**, select a player from the roster to edit their name, jersey, and optional reference photos. All players are assigned to the configured team. A team logo is optional. PNG, JPEG, and WebP images up to 5 MB each are accepted.
+4. In **Game setup**, select a player from the roster to edit their name and jersey. All players are assigned to the configured team.
 6. Select **Finalize game** to send the full box-score payload and request three NIL outreach takeaways per player. Images remain optional and are included when selected.
 
 The game clock counts up from `00:00` by default. To use a countdown, open **Game setup**, enable **Custom countdown**, enter a duration in `MM:SS`, and select **Apply clock settings**. The countdown stops at zero; applying the setting again after it expires restarts it from the configured duration.
@@ -84,7 +84,7 @@ Finalizing a game sends a JSON `POST` request to:
 
 The frontend sends requests directly to `https://servercore-pjwe.onrender.com` in both local development and production. Set `VITE_API_BASE_URL` in the frontend hosting service to override the backend origin (use the backend's public origin without `/api/games/finalize`), then redeploy the frontend. In the Render backend's environment settings, set `CORS_ORIGIN` to the exact frontend origin(s), comma-separated and without paths or trailing slashes. For this deployment, use `https://score-kings-ivory.vercel.app,http://localhost:5173`; add any custom domain or Vercel preview origin you use. Save and redeploy the backend after changing it. The backend defaults to allowing `*` if `CORS_ORIGIN` is unset, so check that it hasn't been set to an outdated or misspelled origin.
 
-The request body follows the backend's `/api/games/finalize` contract: it includes `analysisMode: "nil_agent_outreach"`, `gameId`, status and timestamps, location, one `teamName`, all player stats and optional image data URLs, and all recorded events. Each `gameId` is derived from the match's start time and is reused for retries, so separate games do not overwrite the same database record.
+The request body follows the backend's `/api/games/finalize` contract: it includes `analysisMode: "nil_agent_outreach"`, `gameId`, status and timestamps, location, one `teamName`, all player stats, and all recorded events. No image data is collected, sent, or stored. Each `gameId` is derived from the match's start time and is reused for retries, so separate games do not overwrite the same database record.
 
 Example payload:
 
@@ -95,7 +95,6 @@ Example payload:
   "analysisMode": "nil_agent_outreach",
   "location": "Marietta Rec League",
   "teamName": "Red Team",
-  "teamLogo": "data:image/png;base64,...",
   "players": [
     {
       "id": "p1",
@@ -107,12 +106,7 @@ Example payload:
       "ast": 0,
       "stl": 0,
       "blk": 0,
-      "to": 0,
-      "photos": [
-        "data:image/jpeg;base64,...",
-        "data:image/jpeg;base64,...",
-        "data:image/jpeg;base64,..."
-      ]
+      "to": 0
     }
   ],
   "boxScore": [
@@ -131,4 +125,4 @@ Example payload:
 }
 ```
 
-The example above shows one player entry; the frontend submits the full roster and stats, both in `players` and in the backend's canonical `boxScore` format. The same per-game identifier is sent as `gameId` and `idempotencyKey` so retries update that game instead of creating duplicates. All players use the configured team name, sent as `teamName`. Game details, player details and stats, the active player, event history, clock, and any uploaded logos/photos are saved to browser `localStorage` as you work. Select **Reset Board** to clear that saved game and return to the defaults. The backend uses the game's events and player stats to return exactly three evidence-grounded takeaways per roster player: clutch production, efficiency and decision-making, and a NIL/scouting angle. Unsupported takeaways are shown as unavailable instead of being invented. Images are optional and are not sent to OpenAI for this analysis. The frontend still enforces the backend's 14 MB request limit.
+The example above shows one player entry; the frontend submits the full roster and stats, both in `players` and in the backend's canonical `boxScore` format. The same per-game identifier is sent as `gameId` and `idempotencyKey` so retries update that game instead of creating duplicates. All players use the configured team name, sent as `teamName`. Game details, player details and stats, the active player, event history, and clock are saved to browser `localStorage` as you work. Earlier saved games are migrated without their image uploads. Select **Reset Board** to clear that saved game and return to the defaults. The backend uses the game's events and player stats to return exactly three evidence-grounded takeaways per roster player: clutch production, efficiency and decision-making, and a NIL/scouting angle. Unsupported takeaways are shown as unavailable instead of being invented. The frontend still enforces the backend's 14 MB request limit.

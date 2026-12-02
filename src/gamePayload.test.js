@@ -17,10 +17,6 @@ describe('createFinalizePayload', () => {
         blk: 0,
         to: 0,
       }],
-      assets: {
-        teams: { teamA: 'data:image/png;base64,logo-a', teamB: 'data:image/webp;base64,logo-b' },
-        players: { p1: ['data:image/jpeg;base64,player-photo-1', 'data:image/jpeg;base64,player-photo-2', 'data:image/jpeg;base64,player-photo-3'] },
-      },
       events: [{
         period: 'Q1',
         playerId: 'p1',
@@ -41,7 +37,6 @@ describe('createFinalizePayload', () => {
       completedAt: '2026-01-02T04:00:00.000Z',
       location: 'Gym',
       teamName: 'Home',
-      teamLogo: 'data:image/png;base64,logo-a',
       events: [{
         period: 'Q1',
         playerId: 'p1',
@@ -71,27 +66,17 @@ describe('createFinalizePayload', () => {
         stl: 0,
         blk: 0,
         to: 0,
-        photos: [
-          'data:image/jpeg;base64,player-photo-1',
-          'data:image/jpeg;base64,player-photo-2',
-          'data:image/jpeg;base64,player-photo-3',
-        ],
       }],
     })
   })
 
-  it('submits every tracked player and includes each player\'s uploaded photos', () => {
-    const photoSet = ['photo-1', 'photo-2', 'photo-3']
+  it('submits all tracked players without image fields', () => {
     const payload = createFinalizePayload({
       game: { location: 'Gym', teamA: 'Home', teamB: 'Away' },
       players: [
         { id: 'top', team: 'Team B', jersey: '1', name: 'Top', pts: 10, reb: 0, ast: 0, stl: 0, blk: 0, to: 0 },
         { id: 'next', team: 'Team A', jersey: '2', name: 'Next', pts: 8, reb: 0, ast: 0, stl: 0, blk: 0, to: 0 },
       ],
-      assets: {
-        teams: { teamA: null, teamB: null },
-        players: { top: photoSet, next: photoSet },
-      },
       events: [],
       startedAt: '2026-01-02T03:00:00.000Z',
       completedAt: '2026-01-02T04:00:00.000Z',
@@ -100,10 +85,10 @@ describe('createFinalizePayload', () => {
     expect(payload.players).toHaveLength(2)
     expect(payload.players[0].id).toBe('top')
     expect(payload.players[0].team).toBe('Team A')
-    expect(payload.players[0].photos).toEqual(photoSet)
     expect(payload.players[1].id).toBe('next')
     expect(payload.players[1].team).toBe('Team A')
-    expect(payload.players[1].photos).toEqual(photoSet)
+    expect(payload.players.every((player) => !('photos' in player))).toBe(true)
+    expect(payload).not.toHaveProperty('teamLogo')
     expect(payload.boxScore).toEqual([
       { playerId: 'top', name: 'Top', jersey: '1', PTS: 10, REB: 0, AST: 0, STL: 0, BLK: 0, TOV: 0 },
       { playerId: 'next', name: 'Next', jersey: '2', PTS: 8, REB: 0, AST: 0, STL: 0, BLK: 0, TOV: 0 },

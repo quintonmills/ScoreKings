@@ -1,43 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App.jsx'
-import { openSetup, uploadedImage, setupAppTestEnvironment } from './appTestUtils.js'
+import { openSetup, setupAppTestEnvironment } from './appTestUtils.js'
 
 setupAppTestEnvironment()
 
 describe('game setup', () => {
-  it('previews a selected image and removes it', async () => {
+  it('does not show player-photo or team-logo upload controls', async () => {
     await openSetup()
-    const user = userEvent.setup()
-    const input = screen.getByLabelText('Marcus reference photo 1 upload')
-    await user.upload(input, uploadedImage())
-
-    const preview = await screen.findByAltText('Marcus reference photo 1 preview')
-    expect(preview.getAttribute('src')).toMatch(/^data:image\/png;base64,/)
-    expect(screen.getAllByText(/Optional · PNG, JPEG, or WebP/).length).toBeGreaterThan(0)
-
-    await user.click(screen.getByRole('button', { name: 'Replace' }))
-    await user.upload(input, uploadedImage('replacement.webp', 'image/webp', 'replacement'))
-    expect((await screen.findByAltText('Marcus reference photo 1 preview')).getAttribute('src')).toBe('data:image/webp;base64,cmVwbGFjZW1lbnQ=')
-
-    await user.click(screen.getByRole('button', { name: 'Remove' }))
-    expect(screen.queryByAltText('Marcus reference photo 1 preview')).toBeNull()
+    expect(screen.queryByText(/reference photo/i)).toBeNull()
+    expect(screen.queryByLabelText(/logo upload/i)).toBeNull()
+    expect(screen.queryAllByLabelText(/upload/i)).toHaveLength(0)
   })
 
-  it('shows inline validation for unsupported types and files over 5 MB', async () => {
-    await openSetup()
-    const input = screen.getByLabelText('Marcus reference photo 1 upload')
-    fireEvent.change(input, { target: { files: [uploadedImage('portrait.gif', 'image/gif')] } })
-    expect(await screen.findByText('Choose a PNG, JPEG, or WebP image.')).toBeTruthy()
-
-    fireEvent.change(input, {
-      target: { files: [uploadedImage('large.png', 'image/png', new Uint8Array(5 * 1024 * 1024 + 1))] },
-    })
-    expect(await screen.findByText('Choose an image that is 5 MB or smaller.')).toBeTruthy()
-  })
-
-  it('updates the single team name across the roster and logo label', async () => {
+  it('updates the team name across the roster without image controls', async () => {
     const user = userEvent.setup()
     await openSetup()
 
@@ -48,7 +25,7 @@ describe('game setup', () => {
 
     expect(screen.getAllByText('Falcons').length).toBeGreaterThan(1)
     expect(screen.getAllByText('Falcons').length).toBeGreaterThan(1)
-    expect(screen.getByLabelText('Falcons logo upload')).toBeTruthy()
+    expect(screen.queryByLabelText('Falcons logo upload')).toBeNull()
     expect(screen.getAllByRole('textbox', { name: 'Team name' })).toHaveLength(1)
     expect(screen.queryByRole('combobox', { name: 'Team' })).toBeNull()
     expect(screen.queryByText('Blue Team')).toBeNull()
@@ -63,12 +40,6 @@ describe('game setup', () => {
     await user.type(screen.getByRole('textbox', { name: 'Player name' }), 'Jordan')
     await user.clear(screen.getByRole('textbox', { name: 'Jersey number' }))
     await user.type(screen.getByRole('textbox', { name: 'Jersey number' }), '23')
-    await user.upload(
-      screen.getByLabelText('Jordan reference photo 1 upload'),
-      uploadedImage('jordan.jpg', 'image/jpeg', 'jordan'),
-    )
-    expect(await screen.findByAltText('Jordan reference photo 1 preview')).toBeTruthy()
-
     expect(screen.getByRole('button', { name: /#23 Jordan/ }).textContent).toContain('Red Team')
     expect(screen.getByRole('button', { name: /#23 Jordan/ }).getAttribute('aria-pressed')).toBe('true')
 

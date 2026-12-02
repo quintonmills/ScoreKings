@@ -21,11 +21,9 @@ function App() {
           activePlayerNumber={gameController.players.findIndex(
             (player) => player.id === gameController.activePlayer.id,
           ) + 1}
-          assets={gameController.assets}
           customClockEnabled={gameController.customClockEnabled}
           customClockDurationSeconds={gameController.customClockDurationSeconds}
           onClockSettingsChange={gameController.updateClockSettings}
-          onAssetChange={gameController.updateAsset}
           onGameChange={gameController.setGame}
           onPlayerChange={gameController.updatePlayer}
           onPlayerSelect={gameController.setActivePlayerId}

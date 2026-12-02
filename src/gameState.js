@@ -39,10 +39,6 @@ export const GAME_CLOCK_STORAGE_KEY = 'scorekings-game-clock-v1'
  * @property {number} amount
  */
 /**
- * @typedef {object} GameAssets
- * @property {{ teamA: string | null, teamB?: string | null }} teams
- * @property {Record<string, Array<string | null>>} players
- */
 /**
  * @typedef {object} GameActionDefinition
  * @property {string} label
@@ -53,10 +49,9 @@ export const GAME_CLOCK_STORAGE_KEY = 'scorekings-game-clock-v1'
  */
 /**
  * @typedef {object} GameState
- * @property {2} version
+ * @property {3} version
  * @property {GameDetails} game
  * @property {Player[]} players
- * @property {GameAssets} assets
  * @property {string} activePlayerId
  * @property {GameEvent[]} events
  * @property {string} startedAt
@@ -67,14 +62,14 @@ export const GAME_CLOCK_STORAGE_KEY = 'scorekings-game-clock-v1'
  */
 /**
  * @typedef {Omit<GameState, 'version' | 'customClockEnabled' | 'customClockDurationSeconds'> & {
- *   version: 1 | 2,
+ *   version: 1 | 2 | 3,
  *   customClockEnabled?: boolean,
  *   customClockDurationSeconds?: number
  * }} PersistedGameState
  */
 /**
  * @typedef {Partial<Omit<GameState, 'version'>> & {
- *   version?: 1 | 2,
+ *   version?: 1 | 2 | 3,
  *   storageError: string
  * }} LoadedGameState
  */
@@ -82,8 +77,6 @@ export const GAME_CLOCK_STORAGE_KEY = 'scorekings-game-clock-v1'
 const GAME_PERIODS = new Set(['Q1', 'Q2', 'Q3', 'Q4', 'OT1', 'OT2'])
 const PLAYER_STATS = new Set(['pts', 'reb', 'ast', 'stl', 'blk', 'to'])
 const EVENT_ACTIONS = new Set(['PTS_1', 'PTS_2', 'PTS_3', 'REB', 'AST', 'STL', 'BLK', 'TO'])
-const IMAGE_DATA_URL = /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]*={0,2}$/
-
 /** @param {unknown} value @returns {value is Record<string, unknown>} */
 function isRecord(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -97,11 +90,6 @@ function isNonNegativeInteger(value) {
 /** @param {unknown} value @returns {value is string} */
 function isValidTimestamp(value) {
   return typeof value === 'string' && Number.isFinite(Date.parse(value))
-}
-
-/** @param {unknown} value @returns {value is string | null} */
-function isValidImage(value) {
-  return value === null || (typeof value === 'string' && IMAGE_DATA_URL.test(value))
 }
 
 /** @param {unknown} player @returns {player is Player} */
@@ -139,19 +127,6 @@ function isValidGameAction(action) {
     && action.amount > 0
 }
 
-/** @param {unknown} assets @returns {assets is GameAssets} */
-function isValidAssets(assets) {
-  if (!isRecord(assets) || !isRecord(assets.teams) || !isValidImage(assets.teams.teamA)) return false
-  if (assets.teams.teamB !== undefined && !isValidImage(assets.teams.teamB)) return false
-  if (!isRecord(assets.players)) return false
-
-  return Object.values(assets.players).every((images) =>
-    Array.isArray(images)
-    && images.length <= 3
-    && images.every(isValidImage),
-  )
-}
-
 /**
  * @param {unknown} state
  * @returns {state is PersistedGameState}
@@ -159,7 +134,7 @@ function isValidAssets(assets) {
 function isValidSavedGame(state) {
   if (
     !isRecord(state)
-    || ![1, 2].includes(state.version)
+    || ![1, 2, 3].includes(state.version)
     || !isRecord(state.game)
     || typeof state.game.teamA !== 'string'
     || typeof state.game.location !== 'string'
@@ -169,7 +144,6 @@ function isValidSavedGame(state) {
     || state.players.length > 5
     || !state.players.every(isValidPlayer)
     || new Set(state.players.map((player) => player.id)).size !== state.players.length
-    || !isValidAssets(state.assets)
     || (state.activePlayerId !== undefined && typeof state.activePlayerId !== 'string')
     || !Array.isArray(state.events)
     || !state.events.every(isValidGameEvent)
@@ -181,7 +155,8 @@ function isValidSavedGame(state) {
     return false
   }
 
-  return state.version !== 2 || (
+  if (state.version === 1) return true
+  return (
     typeof state.customClockEnabled === 'boolean'
     && Number.isInteger(state.customClockDurationSeconds)
     && state.customClockDurationSeconds >= 1
@@ -235,7 +210,7 @@ export function loadGameState() {
         const isValidClock = Number.isInteger(checkpoint.clockSeconds)
           && checkpoint.clockSeconds >= 0
           && (
-            parsedState.version !== 2
+            parsedState.version === 1
             || !parsedState.customClockEnabled
             || checkpoint.clockSeconds <= parsedState.customClockDurationSeconds
           )
@@ -257,21 +232,19 @@ export function loadGameState() {
       ? parsedState.activePlayerId
       : players[0].id
 
+    const loadedState = { ...parsedState }
+    delete loadedState.assets
+
     return {
-      ...parsedState,
+      ...loadedState,
+      version: 3,
       players,
       clockSeconds,
       activePlayerId,
       events: parsedState.events.filter((event) => playerIds.has(event.playerId)),
       history: parsedState.history.filter((action) => playerIds.has(action.playerId)),
-      assets: {
-        ...parsedState.assets,
-        players: Object.fromEntries(
-          Object.entries(parsedState.assets.players || {}).filter(([playerId]) => playerIds.has(playerId)),
-        ),
-      },
-      customClockEnabled: parsedState.version === 2 ? parsedState.customClockEnabled : false,
-      customClockDurationSeconds: parsedState.version === 2
+      customClockEnabled: parsedState.version >= 2 ? parsedState.customClockEnabled : false,
+      customClockDurationSeconds: parsedState.version >= 2
         ? parsedState.customClockDurationSeconds
         : 10 * 60,
       storageError: '',
