@@ -14,7 +14,9 @@ describe('game board', () => {
 
     expect(container.querySelector('header')).toBeNull()
     expect(container.querySelector('footer')).toBeNull()
-    expect(scoreboard.compareDocumentPosition(mainContent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(
+      scoreboard.compareDocumentPosition(mainContent) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Game settings' })).toBeTruthy()
   })
 
@@ -33,8 +35,9 @@ describe('game board', () => {
     expect(container.querySelector('.active-player-copy strong').textContent).toBe('Marcus')
     expect(container.querySelector('.active-stats').textContent).toContain('2PTS')
     await user.click(screen.getByRole('button', { name: /REBREBOUND/ }))
-    expect([...container.querySelectorAll('.active-stat strong')].map((stat) => stat.textContent))
-      .toEqual(['2', '1', '0', '0', '0', '0'])
+    expect(
+      [...container.querySelectorAll('.active-stat strong')].map((stat) => stat.textContent),
+    ).toEqual(['2', '1', '0', '0', '0', '0'])
   })
 })
 
@@ -45,7 +48,9 @@ describe('game state persistence', () => {
 
     await user.click(screen.getByRole('button', { name: 'Game settings' }))
 
-    expect(screen.getByRole('button', { name: 'Remove Marcus' }).hasAttribute('disabled')).toBe(true)
+    expect(screen.getByRole('button', { name: 'Remove Marcus' }).hasAttribute('disabled')).toBe(
+      true,
+    )
     await user.click(screen.getByRole('button', { name: /Save and close/ }))
 
     const savedState = JSON.parse(window.localStorage.getItem('scorekings-game-state-v1'))
@@ -77,10 +82,14 @@ describe('game state persistence', () => {
     firstRender.unmount()
 
     const { container } = render(<App />)
-    expect(container.querySelector('.active-player-copy > span:last-child').textContent).toBe('Falcons')
+    expect(container.querySelector('.active-player-copy > span:last-child').textContent).toBe(
+      'Falcons',
+    )
     expect(container.querySelector('.active-player-copy strong').textContent).toBe('Marcus')
     expect(container.querySelector('.active-stats').textContent).toContain('5PTS')
-    expect(screen.getByRole('button', { name: 'Select Marcus to track stats' }).textContent).toContain('5')
+    expect(
+      screen.getByRole('button', { name: 'Select Marcus to track stats' }).textContent,
+    ).toContain('5')
     expect(screen.getAllByRole('button', { name: /Select .* to track stats/ })).toHaveLength(1)
   })
 
@@ -93,7 +102,9 @@ describe('game state persistence', () => {
     await user.click(screen.getByRole('button', { name: 'Reset Board' }))
 
     expect(window.localStorage.getItem('scorekings-game-state-v1')).toBeNull()
-    expect(container.querySelector('.active-player-copy > span:last-child').textContent).toBe('Red Team')
+    expect(container.querySelector('.active-player-copy > span:last-child').textContent).toBe(
+      'Red Team',
+    )
     expect(container.querySelector('.active-player-copy strong').textContent).toBe('Marcus')
   })
 })

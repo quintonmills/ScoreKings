@@ -18,20 +18,25 @@ export function useGameClock({
   onStorageError,
 }) {
   const [clockSeconds, setClockSeconds] = useState(() => initialClockSeconds || 0)
-  const [customClockEnabled, setCustomClockEnabled] = useState(() => initialCustomClockEnabled || false)
-  const [customClockDurationSeconds, setCustomClockDurationSeconds] = useState(() =>
-    initialCustomClockDurationSeconds || 10 * 60,
+  const [customClockEnabled, setCustomClockEnabled] = useState(
+    () => initialCustomClockEnabled || false,
+  )
+  const [customClockDurationSeconds, setCustomClockDurationSeconds] = useState(
+    () => initialCustomClockDurationSeconds || 10 * 60,
   )
   const [isClockRunning, setIsClockRunning] = useState(false)
   const clockSecondsRef = useRef(clockSeconds)
   clockSecondsRef.current = clockSeconds
   const saveClockCheckpoint = (seconds, gameStartedAt) => {
     try {
-      window.localStorage.setItem(GAME_CLOCK_STORAGE_KEY, JSON.stringify({
-        version: 1,
-        startedAt: gameStartedAt,
-        clockSeconds: seconds,
-      }))
+      window.localStorage.setItem(
+        GAME_CLOCK_STORAGE_KEY,
+        JSON.stringify({
+          version: 1,
+          startedAt: gameStartedAt,
+          clockSeconds: seconds,
+        }),
+      )
     } catch {
       onStorageError('Game clock could not be saved in this browser. Check available storage.')
     }

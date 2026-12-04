@@ -1,5 +1,5 @@
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.replace(/\/+$/, '')
-  || 'https://servercore-pjwe.onrender.com'
+const apiBaseUrl =
+  import.meta.env.VITE_API_BASE_URL?.replace(/\/+$/, '') || 'https://servercore-pjwe.onrender.com'
 
 export const finalizeEndpoint = `${apiBaseUrl}/api/games/finalize`
 
@@ -17,11 +17,7 @@ export const finalizeEndpoint = `${apiBaseUrl}/api/games/finalize`
  * @property {string[]} [warnings]
  */
 
-const takeawayFields = [
-  'clutchProduction',
-  'trackedPlayContext',
-  'leverageAngle',
-]
+const takeawayFields = ['clutchProduction', 'trackedPlayContext', 'leverageAngle']
 
 /** @param {unknown} value @returns {value is Record<string, unknown>} */
 function isRecord(value) {
@@ -33,10 +29,12 @@ function isRecord(value) {
  * @returns {value is PlayerTakeaways}
  */
 function isPlayerTakeaways(value) {
-  return isRecord(value)
-    && typeof value.playerId === 'string'
-    && typeof value.playerName === 'string'
-    && takeawayFields.every((field) => value[field] === null || typeof value[field] === 'string')
+  return (
+    isRecord(value) &&
+    typeof value.playerId === 'string' &&
+    typeof value.playerName === 'string' &&
+    takeawayFields.every((field) => value[field] === null || typeof value[field] === 'string')
+  )
 }
 
 /**
@@ -46,9 +44,12 @@ function isPlayerTakeaways(value) {
 export function parseFinalizeResponse(value) {
   if (!isRecord(value)) return null
   if (!Array.isArray(value.takeaways) || !value.takeaways.every(isPlayerTakeaways)) return null
-  if (value.warnings !== undefined && (
-    !Array.isArray(value.warnings) || !value.warnings.every((warning) => typeof warning === 'string')
-  )) return null
+  if (
+    value.warnings !== undefined &&
+    (!Array.isArray(value.warnings) ||
+      !value.warnings.every((warning) => typeof warning === 'string'))
+  )
+    return null
   return {
     takeaways: value.takeaways,
     ...(value.warnings ? { warnings: value.warnings } : {}),

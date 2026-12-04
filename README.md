@@ -4,11 +4,10 @@
 > 📄 **Technical Architecture Brief:** [View SaaS Technical Brief & System Architecture](https://quintonmills.github.io/ScoreKings-SaaS-Brief/)
 
 Real-time courtside tracking engine that logs single-player, timestamped basketball event streams—turning live game possessions into structured JSON/CSV telemetry.
+
 ## Dashboard
 
 <img width="284" height="512" alt="image" src="https://github.com/user-attachments/assets/2ffb5397-a007-44ac-b579-5a09cb50880b" />
-
-
 
 ## Features
 

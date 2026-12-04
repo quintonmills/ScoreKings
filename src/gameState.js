@@ -93,34 +93,40 @@ function isValidTimestamp(value) {
 
 /** @param {unknown} player @returns {player is Player} */
 function isValidPlayer(player) {
-  return isRecord(player)
-    && typeof player.id === 'string'
-    && player.id.length > 0
-    && typeof player.team === 'string'
-    && typeof player.jersey === 'string'
-    && typeof player.name === 'string'
-    && ['pts', 'reb', 'ast', 'stl', 'blk', 'to'].every((stat) => isNonNegativeInteger(player[stat]))
+  return (
+    isRecord(player) &&
+    typeof player.id === 'string' &&
+    player.id.length > 0 &&
+    typeof player.team === 'string' &&
+    typeof player.jersey === 'string' &&
+    typeof player.name === 'string' &&
+    ['pts', 'reb', 'ast', 'stl', 'blk', 'to'].every((stat) => isNonNegativeInteger(player[stat]))
+  )
 }
 
 /** @param {unknown} event @returns {event is GameEvent} */
 function isValidGameEvent(event) {
-  return isRecord(event)
-    && GAME_PERIODS.has(event.period)
-    && typeof event.playerId === 'string'
-    && event.playerId.length > 0
-    && EVENT_ACTIONS.has(event.action)
-    && isValidTimestamp(event.timestamp)
-    && isNonNegativeInteger(event.gameClockSeconds)
+  return (
+    isRecord(event) &&
+    GAME_PERIODS.has(event.period) &&
+    typeof event.playerId === 'string' &&
+    event.playerId.length > 0 &&
+    EVENT_ACTIONS.has(event.action) &&
+    isValidTimestamp(event.timestamp) &&
+    isNonNegativeInteger(event.gameClockSeconds)
+  )
 }
 
 /** @param {unknown} action @returns {action is GameAction} */
 function isValidGameAction(action) {
-  return isRecord(action)
-    && typeof action.playerId === 'string'
-    && action.playerId.length > 0
-    && PLAYER_STATS.has(action.stat)
-    && Number.isInteger(action.amount)
-    && action.amount > 0
+  return (
+    isRecord(action) &&
+    typeof action.playerId === 'string' &&
+    action.playerId.length > 0 &&
+    PLAYER_STATS.has(action.stat) &&
+    Number.isInteger(action.amount) &&
+    action.amount > 0
+  )
 }
 
 /**
@@ -129,35 +135,35 @@ function isValidGameAction(action) {
  */
 function isValidSavedGame(state) {
   if (
-    !isRecord(state)
-    || ![1, 2, 3].includes(state.version)
-    || !isRecord(state.game)
-    || typeof state.game.teamA !== 'string'
-    || typeof state.game.location !== 'string'
-    || !GAME_PERIODS.has(state.game.period)
-    || !Array.isArray(state.players)
-    || state.players.length === 0
-    || state.players.length > 5
-    || !state.players.every(isValidPlayer)
-    || new Set(state.players.map((player) => player.id)).size !== state.players.length
-    || (state.activePlayerId !== undefined && typeof state.activePlayerId !== 'string')
-    || !Array.isArray(state.events)
-    || !state.events.every(isValidGameEvent)
-    || !Array.isArray(state.history)
-    || !state.history.every(isValidGameAction)
-    || !isValidTimestamp(state.startedAt)
-    || !isNonNegativeInteger(state.clockSeconds)
+    !isRecord(state) ||
+    ![1, 2, 3].includes(state.version) ||
+    !isRecord(state.game) ||
+    typeof state.game.teamA !== 'string' ||
+    typeof state.game.location !== 'string' ||
+    !GAME_PERIODS.has(state.game.period) ||
+    !Array.isArray(state.players) ||
+    state.players.length === 0 ||
+    state.players.length > 5 ||
+    !state.players.every(isValidPlayer) ||
+    new Set(state.players.map((player) => player.id)).size !== state.players.length ||
+    (state.activePlayerId !== undefined && typeof state.activePlayerId !== 'string') ||
+    !Array.isArray(state.events) ||
+    !state.events.every(isValidGameEvent) ||
+    !Array.isArray(state.history) ||
+    !state.history.every(isValidGameAction) ||
+    !isValidTimestamp(state.startedAt) ||
+    !isNonNegativeInteger(state.clockSeconds)
   ) {
     return false
   }
 
   if (state.version === 1) return true
   return (
-    typeof state.customClockEnabled === 'boolean'
-    && Number.isInteger(state.customClockDurationSeconds)
-    && state.customClockDurationSeconds >= 1
-    && state.customClockDurationSeconds <= 5999
-    && (!state.customClockEnabled || state.clockSeconds <= state.customClockDurationSeconds)
+    typeof state.customClockEnabled === 'boolean' &&
+    Number.isInteger(state.customClockDurationSeconds) &&
+    state.customClockDurationSeconds >= 1 &&
+    state.customClockDurationSeconds <= 5999 &&
+    (!state.customClockEnabled || state.clockSeconds <= state.customClockDurationSeconds)
   )
 }
 
@@ -203,17 +209,16 @@ export function loadGameState() {
     if (savedClock) {
       try {
         const checkpoint = JSON.parse(savedClock)
-        const isValidClock = Number.isInteger(checkpoint.clockSeconds)
-          && checkpoint.clockSeconds >= 0
-          && (
-            parsedState.version === 1
-            || !parsedState.customClockEnabled
-            || checkpoint.clockSeconds <= parsedState.customClockDurationSeconds
-          )
+        const isValidClock =
+          Number.isInteger(checkpoint.clockSeconds) &&
+          checkpoint.clockSeconds >= 0 &&
+          (parsedState.version === 1 ||
+            !parsedState.customClockEnabled ||
+            checkpoint.clockSeconds <= parsedState.customClockDurationSeconds)
         if (
-          checkpoint.version === 1
-          && checkpoint.startedAt === parsedState.startedAt
-          && isValidClock
+          checkpoint.version === 1 &&
+          checkpoint.startedAt === parsedState.startedAt &&
+          isValidClock
         ) {
           clockSeconds = checkpoint.clockSeconds
         }
@@ -240,9 +245,8 @@ export function loadGameState() {
       events: parsedState.events.filter((event) => playerIds.has(event.playerId)),
       history: parsedState.history.filter((action) => playerIds.has(action.playerId)),
       customClockEnabled: parsedState.version >= 2 ? parsedState.customClockEnabled : false,
-      customClockDurationSeconds: parsedState.version >= 2
-        ? parsedState.customClockDurationSeconds
-        : 10 * 60,
+      customClockDurationSeconds:
+        parsedState.version >= 2 ? parsedState.customClockDurationSeconds : 10 * 60,
       storageError: '',
     }
   } catch {
@@ -275,7 +279,9 @@ export function getScore(players, team) {
 }
 
 export function formatGameClock(seconds) {
-  const minutes = Math.floor(seconds / 60).toString().padStart(2, '0')
+  const minutes = Math.floor(seconds / 60)
+    .toString()
+    .padStart(2, '0')
   const remainingSeconds = (seconds % 60).toString().padStart(2, '0')
   return `${minutes}:${remainingSeconds}`
 }

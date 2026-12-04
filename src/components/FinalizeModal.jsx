@@ -11,24 +11,52 @@ function formatTakeaway(value) {
   return value.trim()
 }
 
-export default function FinalizeModal({ playerTakeaways, requestState, requestMessage, onRetry, onClose }) {
+export default function FinalizeModal({
+  playerTakeaways,
+  requestState,
+  requestMessage,
+  onRetry,
+  onClose,
+}) {
   return (
     <div className="modal-backdrop" role="presentation">
-      <section className="modal finalize-modal" role="dialog" aria-modal="true" aria-labelledby="finalize-title">
+      <section
+        className="modal finalize-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="finalize-title"
+      >
         <div className="modal-heading">
           <div>
             <span className="eyebrow">GAME COMPLETE</span>
             <h2 id="finalize-title">Final box score</h2>
           </div>
-          <button type="button" className="icon-button" onClick={onClose} aria-label="Close final score">×</button>
+          <button
+            type="button"
+            className="icon-button"
+            onClick={onClose}
+            aria-label="Close final score"
+          >
+            ×
+          </button>
         </div>
         <div className={`request-status status-${requestState}`} role="status">
           <span className="status-indicator" />
           <div>
-            <strong>{requestState === 'sending' ? 'Sending game data' : requestState === 'success' ? 'Game sent successfully' : 'Finalization failed'}</strong>
+            <strong>
+              {requestState === 'sending'
+                ? 'Sending game data'
+                : requestState === 'success'
+                  ? 'Game sent successfully'
+                  : 'Finalization failed'}
+            </strong>
             <p>{requestMessage}</p>
           </div>
-          {requestState === 'error' && <button type="button" className="retry-button" onClick={onRetry}>Retry</button>}
+          {requestState === 'error' && (
+            <button type="button" className="retry-button" onClick={onRetry}>
+              Retry
+            </button>
+          )}
         </div>
         {playerTakeaways.length > 0 && (
           <section className="generated-takeaways" aria-label="NIL outreach takeaways">
@@ -52,7 +80,9 @@ export default function FinalizeModal({ playerTakeaways, requestState, requestMe
         )}
         <div className="modal-footer">
           <span>Evidence-grounded game analysis for outreach.</span>
-          <button type="button" className="primary-button" onClick={onClose}>Done <span>✓</span></button>
+          <button type="button" className="primary-button" onClick={onClose}>
+            Done <span>✓</span>
+          </button>
         </div>
       </section>
     </div>

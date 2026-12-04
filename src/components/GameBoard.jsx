@@ -24,7 +24,11 @@ export default function GameBoard({
 }) {
   return (
     <main className="app-shell">
-      {storageMessage && <p className="storage-warning" role="alert">{storageMessage}</p>}
+      {storageMessage && (
+        <p className="storage-warning" role="alert">
+          {storageMessage}
+        </p>
+      )}
 
       <section className="scoreboard" id="game" aria-label="Live scoreboard">
         <div className="score-center">
@@ -33,10 +37,14 @@ export default function GameBoard({
             <select
               className="period-selector"
               value={game.period}
-              onChange={(event) => setGame((currentGame) => ({ ...currentGame, period: event.target.value }))}
+              onChange={(event) =>
+                setGame((currentGame) => ({ ...currentGame, period: event.target.value }))
+              }
               aria-label="Current game period"
             >
-              {['Q1', 'Q2', 'Q3', 'Q4', 'OT1', 'OT2'].map((period) => <option key={period}>{period}</option>)}
+              {['Q1', 'Q2', 'Q3', 'Q4', 'OT1', 'OT2'].map((period) => (
+                <option key={period}>{period}</option>
+              ))}
             </select>
           </label>
           <div className="clock-readout">
@@ -66,10 +74,14 @@ export default function GameBoard({
             aria-label="Game settings"
             title="Game settings"
           >
-            <span className="setup-icon" aria-hidden="true">⚙</span>
+            <span className="setup-icon" aria-hidden="true">
+              ⚙
+            </span>
           </button>
         </div>
-        <div className="scoreboard-location"><span>⌖</span> {game.location}</div>
+        <div className="scoreboard-location">
+          <span>⌖</span> {game.location}
+        </div>
       </section>
 
       <div className="main-content">
@@ -98,8 +110,12 @@ export default function GameBoard({
                       <span className="player-info">
                         <span className="player-name">{playerName}</span>
                         <span className="player-stats">
-                          <span><b>{player.pts}</b> PTS</span>
-                          <span><b>{player.reb}</b> REB</span>
+                          <span>
+                            <b>{player.pts}</b> PTS
+                          </span>
+                          <span>
+                            <b>{player.reb}</b> REB
+                          </span>
                         </span>
                       </span>
                     </button>
@@ -111,7 +127,9 @@ export default function GameBoard({
         </section>
         <section className="action-dock" aria-label="Stat actions">
           <div className="active-player-panel">
-            <span className="active-avatar">{activePlayer ? `#${activePlayer.jersey || '—'}` : '—'}</span>
+            <span className="active-avatar">
+              {activePlayer ? `#${activePlayer.jersey || '—'}` : '—'}
+            </span>
             <div className="active-player-copy">
               <strong>{activePlayer.name || 'Unnamed athlete'}</strong>
               <span>{game.teamA}</span>
@@ -146,16 +164,25 @@ export default function GameBoard({
             ))}
           </div>
           <div className="dock-footer">
-            <button className="undo-button" type="button" onClick={undoAction} disabled={history.length === 0}>
+            <button
+              className="undo-button"
+              type="button"
+              onClick={undoAction}
+              disabled={history.length === 0}
+            >
               <span>↶</span> Undo last action
             </button>
-            <button type="button" className="reset-button" onClick={resetBoard}>Reset Board</button>
+            <button type="button" className="reset-button" onClick={resetBoard}>
+              Reset Board
+            </button>
             <button className="finalize-button" type="button" onClick={finalizeGame}>
               Finalize game <span>→</span>
             </button>
           </div>
           {requestState === 'error' && requestMessage.includes('below 14 MB') && (
-            <p className="finalize-validation" role="alert">{requestMessage}</p>
+            <p className="finalize-validation" role="alert">
+              {requestMessage}
+            </p>
           )}
         </section>
       </div>

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { createFinalizePayload, isFinalizePayloadWithinLimit, MAX_GAME_PAYLOAD_BYTES } from './gamePayload.js'
+import {
+  createFinalizePayload,
+  isFinalizePayloadWithinLimit,
+  MAX_GAME_PAYLOAD_BYTES,
+} from './gamePayload.js'
 
 describe('createFinalizePayload', () => {
   it('creates a lean payload for one player and omits internal event ownership and score', () => {
@@ -75,11 +79,41 @@ describe('createFinalizePayload', () => {
       playerName: 'Nuke',
       stats: { PTS: 7, REB: 0, AST: 1, STL: 0, BLK: 1, TOV: 0 },
       events: [
-        { period: 'Q1', action: 'PTS_3', points: 3, timestamp: '2026-12-02T21:39:56.094Z', gameClockSeconds: 1 },
-        { period: 'Q1', action: 'PTS_2', points: 2, timestamp: '2026-12-02T21:39:57.805Z', gameClockSeconds: 3 },
-        { period: 'Q1', action: 'PTS_2', points: 2, timestamp: '2026-12-02T21:39:58.405Z', gameClockSeconds: 4 },
-        { period: 'Q1', action: 'AST', points: 0, timestamp: '2026-12-02T21:39:59.067Z', gameClockSeconds: 4 },
-        { period: 'Q1', action: 'BLK', points: 0, timestamp: '2026-12-02T21:50:08.541Z', gameClockSeconds: 581 },
+        {
+          period: 'Q1',
+          action: 'PTS_3',
+          points: 3,
+          timestamp: '2026-12-02T21:39:56.094Z',
+          gameClockSeconds: 1,
+        },
+        {
+          period: 'Q1',
+          action: 'PTS_2',
+          points: 2,
+          timestamp: '2026-12-02T21:39:57.805Z',
+          gameClockSeconds: 3,
+        },
+        {
+          period: 'Q1',
+          action: 'PTS_2',
+          points: 2,
+          timestamp: '2026-12-02T21:39:58.405Z',
+          gameClockSeconds: 4,
+        },
+        {
+          period: 'Q1',
+          action: 'AST',
+          points: 0,
+          timestamp: '2026-12-02T21:39:59.067Z',
+          gameClockSeconds: 4,
+        },
+        {
+          period: 'Q1',
+          action: 'BLK',
+          points: 0,
+          timestamp: '2026-12-02T21:50:08.541Z',
+          gameClockSeconds: 581,
+        },
       ],
       timestamps: {
         startedAt: '2026-12-02T21:39:44.455Z',
@@ -95,7 +129,9 @@ describe('createFinalizePayload', () => {
     expect(payload).not.toHaveProperty('media')
     expect(payload).not.toHaveProperty('generatedMedia')
     expect(payload).not.toHaveProperty('resultingScore')
-    expect(payload.events.every((event) => !('playerId' in event) && !('resultingScore' in event))).toBe(true)
+    expect(
+      payload.events.every((event) => !('playerId' in event) && !('resultingScore' in event)),
+    ).toBe(true)
   })
 
   it('normalizes turnovers to TOV in the event stream', () => {
@@ -112,13 +148,15 @@ describe('createFinalizePayload', () => {
         blk: 0,
         to: 1,
       },
-      events: [{
-        period: 'Q1',
-        playerId: 'p1',
-        action: 'TO',
-        timestamp: '2026-12-02T21:39:56.094Z',
-        gameClockSeconds: 1,
-      }],
+      events: [
+        {
+          period: 'Q1',
+          playerId: 'p1',
+          action: 'TO',
+          timestamp: '2026-12-02T21:39:56.094Z',
+          gameClockSeconds: 1,
+        },
+      ],
       startedAt: '2026-12-02T21:39:44.455Z',
       completedAt: '2026-12-02T21:50:08.957Z',
     })

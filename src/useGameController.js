@@ -1,11 +1,6 @@
 import { useState } from 'react'
 import { createFinalizePayload, isFinalizePayloadWithinLimit } from './gamePayload.js'
-import {
-  createInitialPlayers,
-  getScore,
-  initialGame,
-  loadGameState,
-} from './gameState.js'
+import { createInitialPlayers, getScore, initialGame, loadGameState } from './gameState.js'
 import { useGameClock } from './useGameClock.js'
 import { useGamePersistence } from './useGamePersistence.js'
 import { useGameSubmission } from './useGameSubmission.js'
@@ -16,11 +11,13 @@ export function useGameController() {
   const [loadedState] = useState(loadGameState)
   const [game, setGame] = useState(() => loadedState.game || initialGame)
   const [players, setPlayers] = useState(() => loadedState.players || createInitialPlayers())
-  const [activePlayerId, setActivePlayerId] = useState(() =>
-    loadedState.activePlayerId || loadedState.players?.[0]?.id || 'p1',
+  const [activePlayerId, setActivePlayerId] = useState(
+    () => loadedState.activePlayerId || loadedState.players?.[0]?.id || 'p1',
   )
   const [events, setEvents] = useState(() => loadedState.events || [])
-  const [startedAt, setStartedAt] = useState(() => loadedState.startedAt || new Date().toISOString())
+  const [startedAt, setStartedAt] = useState(
+    () => loadedState.startedAt || new Date().toISOString(),
+  )
   const [history, setHistory] = useState(() => loadedState.history || [])
   const [showSetup, setShowSetup] = useState(false)
   const [payload, setPayload] = useState(null)
@@ -32,22 +29,32 @@ export function useGameController() {
     startedAt,
     onStorageError: setStorageMessage,
   })
-  const persistence = useGamePersistence({
-    game,
-    players,
-    activePlayerId,
-    events,
-    startedAt,
-    clockSeconds: clock.clockSeconds,
-    customClockEnabled: clock.customClockEnabled,
-    customClockDurationSeconds: clock.customClockDurationSeconds,
-    history,
-  }, {
-    hadLoadError: Boolean(loadedState.storageError),
-    setStorageMessage,
-  })
+  const persistence = useGamePersistence(
+    {
+      game,
+      players,
+      activePlayerId,
+      events,
+      startedAt,
+      clockSeconds: clock.clockSeconds,
+      customClockEnabled: clock.customClockEnabled,
+      customClockDurationSeconds: clock.customClockDurationSeconds,
+      history,
+    },
+    {
+      hadLoadError: Boolean(loadedState.storageError),
+      setStorageMessage,
+    },
+  )
   const submission = useGameSubmission()
-  const { clockSeconds, setClockSeconds, customClockEnabled, customClockDurationSeconds, isClockRunning, setIsClockRunning } = clock
+  const {
+    clockSeconds,
+    setClockSeconds,
+    customClockEnabled,
+    customClockDurationSeconds,
+    isClockRunning,
+    setIsClockRunning,
+  } = clock
   const {
     requestState,
     requestMessage,
@@ -63,42 +70,56 @@ export function useGameController() {
   const recordAction = (action) => {
     if (!activePlayer) return
     const timestamp = new Date().toISOString()
-    setPlayers((currentPlayers) => currentPlayers.map((player) =>
-      player.id === activePlayer.id
-        ? { ...player, [action.stat]: player[action.stat] + action.amount }
-        : player,
-    ))
-    setEvents((currentEvents) => [...currentEvents, {
-      period: game.period,
-      playerId: activePlayer.id,
-      action: action.stat === 'pts' ? `PTS_${action.amount}` : action.stat.toUpperCase(),
-      timestamp,
-      gameClockSeconds: customClockEnabled ? customClockDurationSeconds - clockSeconds : clockSeconds,
-    }])
-    setHistory((currentHistory) => [...currentHistory, {
-      playerId: activePlayer.id,
-      stat: action.stat,
-      amount: action.amount,
-    }])
+    setPlayers((currentPlayers) =>
+      currentPlayers.map((player) =>
+        player.id === activePlayer.id
+          ? { ...player, [action.stat]: player[action.stat] + action.amount }
+          : player,
+      ),
+    )
+    setEvents((currentEvents) => [
+      ...currentEvents,
+      {
+        period: game.period,
+        playerId: activePlayer.id,
+        action: action.stat === 'pts' ? `PTS_${action.amount}` : action.stat.toUpperCase(),
+        timestamp,
+        gameClockSeconds: customClockEnabled
+          ? customClockDurationSeconds - clockSeconds
+          : clockSeconds,
+      },
+    ])
+    setHistory((currentHistory) => [
+      ...currentHistory,
+      {
+        playerId: activePlayer.id,
+        stat: action.stat,
+        amount: action.amount,
+      },
+    ])
   }
 
   const undoAction = () => {
     const lastAction = history.at(-1)
     if (!lastAction) return
-    setPlayers((currentPlayers) => currentPlayers.map((player) =>
-      player.id === lastAction.playerId
-        ? { ...player, [lastAction.stat]: player[lastAction.stat] - lastAction.amount }
-        : player,
-    ))
+    setPlayers((currentPlayers) =>
+      currentPlayers.map((player) =>
+        player.id === lastAction.playerId
+          ? { ...player, [lastAction.stat]: player[lastAction.stat] - lastAction.amount }
+          : player,
+      ),
+    )
     setHistory((currentHistory) => currentHistory.slice(0, -1))
     setEvents((currentEvents) => currentEvents.slice(0, -1))
   }
 
   /** @param {'name' | 'jersey'} key @param {string} value */
   const updatePlayer = (key, value) => {
-    setPlayers((currentPlayers) => currentPlayers.map((player) =>
-      player.id === activePlayerId ? { ...player, [key]: value } : player,
-    ))
+    setPlayers((currentPlayers) =>
+      currentPlayers.map((player) =>
+        player.id === activePlayerId ? { ...player, [key]: value } : player,
+      ),
+    )
   }
 
   /** @param {string} playerId */

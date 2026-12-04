@@ -9,18 +9,17 @@ function App() {
 
   return (
     <>
-      <GameBoard
-        {...gameController}
-        onOpenSetup={() => gameController.setShowSetup(true)}
-      />
+      <GameBoard {...gameController} onOpenSetup={() => gameController.setShowSetup(true)} />
       {gameController.showSetup && (
         <GameSetupModal
           game={gameController.game}
           players={gameController.players}
           player={gameController.activePlayer}
-          activePlayerNumber={gameController.players.findIndex(
-            (player) => player.id === gameController.activePlayer.id,
-          ) + 1}
+          activePlayerNumber={
+            gameController.players.findIndex(
+              (player) => player.id === gameController.activePlayer.id,
+            ) + 1
+          }
           customClockEnabled={gameController.customClockEnabled}
           customClockDurationSeconds={gameController.customClockDurationSeconds}
           onClockSettingsChange={gameController.updateClockSettings}

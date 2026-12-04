@@ -100,7 +100,9 @@ describe('game clock', () => {
 
     expect(screen.getByRole('alert').textContent).toContain('Enter a duration')
     expect(screen.getByText('00:00')).toBeTruthy()
-    expect(JSON.parse(window.localStorage.getItem('scorekings-game-state-v1')).customClockEnabled).toBe(false)
+    expect(
+      JSON.parse(window.localStorage.getItem('scorekings-game-state-v1')).customClockEnabled,
+    ).toBe(false)
   })
 
   it('persists custom countdown settings across a page reload', () => {
@@ -123,6 +125,8 @@ describe('game clock', () => {
     expect(screen.getByText('01:15')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Game settings' }))
     expect(screen.getByRole('switch', { name: 'Enable custom countdown' }).checked).toBe(true)
-    expect(screen.getByRole('textbox', { name: 'Custom countdown duration (MM:SS)' }).value).toBe('01:15')
+    expect(screen.getByRole('textbox', { name: 'Custom countdown duration (MM:SS)' }).value).toBe(
+      '01:15',
+    )
   })
 })

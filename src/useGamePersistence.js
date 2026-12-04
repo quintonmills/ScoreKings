@@ -28,18 +28,21 @@ export function useGamePersistence(gameState, { hadLoadError, setStorageMessage 
     }
 
     try {
-      window.localStorage.setItem(GAME_STORAGE_KEY, JSON.stringify({
-        version: 3,
-        game,
-        players,
-        activePlayerId,
-        events,
-        startedAt,
-        clockSeconds,
-        customClockEnabled,
-        customClockDurationSeconds,
-        history,
-      }))
+      window.localStorage.setItem(
+        GAME_STORAGE_KEY,
+        JSON.stringify({
+          version: 3,
+          game,
+          players,
+          activePlayerId,
+          events,
+          startedAt,
+          clockSeconds,
+          customClockEnabled,
+          customClockDurationSeconds,
+          history,
+        }),
+      )
       setStorageMessage('')
     } catch {
       setStorageMessage('Game data could not be saved in this browser. Check available storage.')
@@ -62,7 +65,9 @@ export function useGamePersistence(gameState, { hadLoadError, setStorageMessage 
       skipNextSave.current = true
       setStorageMessage('')
     } catch {
-      setStorageMessage('Saved game data could not be cleared. The board will still reset, but saved data may return after refresh.')
+      setStorageMessage(
+        'Saved game data could not be cleared. The board will still reset, but saved data may return after refresh.',
+      )
     }
   }
 

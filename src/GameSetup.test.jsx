@@ -41,10 +41,14 @@ describe('game setup', () => {
     await user.clear(screen.getByRole('textbox', { name: 'Jersey number' }))
     await user.type(screen.getByRole('textbox', { name: 'Jersey number' }), '23')
     expect(screen.getByRole('button', { name: /#23 Jordan/ }).textContent).toContain('Red Team')
-    expect(screen.getByRole('button', { name: /#23 Jordan/ }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: /#23 Jordan/ }).getAttribute('aria-pressed')).toBe(
+      'true',
+    )
 
     await user.click(screen.getByRole('button', { name: /Save and close/ }))
     expect(container.querySelector('.active-player-copy strong').textContent).toBe('Jordan')
-    expect(screen.getByRole('button', { name: /Select Jordan to track stats/ }).textContent).toContain('#23')
+    expect(
+      screen.getByRole('button', { name: /Select Jordan to track stats/ }).textContent,
+    ).toContain('#23')
   })
 })

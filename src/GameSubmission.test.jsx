@@ -66,13 +66,15 @@ describe('game submission', () => {
       playerId: 'p1',
       playerName: 'Marcus',
       stats: { PTS: 2, REB: 0, AST: 0, STL: 0, BLK: 0, TOV: 0 },
-      events: [{
-        period: 'Q1',
-        action: 'PTS_2',
-        points: 2,
-        timestamp: expect.stringMatching(/^\d{4}-\d\d-\d\dT/),
-        gameClockSeconds: 0,
-      }],
+      events: [
+        {
+          period: 'Q1',
+          action: 'PTS_2',
+          points: 2,
+          timestamp: expect.stringMatching(/^\d{4}-\d\d-\d\dT/),
+          gameClockSeconds: 0,
+        },
+      ],
       timestamps: {
         startedAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT/),
         completedAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT/),
@@ -93,15 +95,18 @@ describe('game submission', () => {
       ok: true,
       status: 200,
       statusText: 'OK',
-      text: async () => JSON.stringify({
-        takeaways: [{
-          playerId: 'p1',
-          playerName: 'Marcus',
-          clutchProduction: null,
-          trackedPlayContext: 'null',
-          leverageAngle: '',
-        }],
-      }),
+      text: async () =>
+        JSON.stringify({
+          takeaways: [
+            {
+              playerId: 'p1',
+              playerName: 'Marcus',
+              clutchProduction: null,
+              trackedPlayContext: 'null',
+              leverageAngle: '',
+            },
+          ],
+        }),
     })
 
     const user = userEvent.setup()
@@ -125,8 +130,10 @@ describe('game submission', () => {
 
     await user.click(screen.getByRole('button', { name: /Finalize game/ }))
 
-    expect(await screen.findByText(
-      'The server accepted the game but did not return valid takeaways for the selected player.',
-    )).toBeTruthy()
+    expect(
+      await screen.findByText(
+        'The server accepted the game but did not return valid takeaways for the selected player.',
+      ),
+    ).toBeTruthy()
   })
 })

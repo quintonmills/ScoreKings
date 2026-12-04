@@ -29,11 +29,17 @@ function AthleteEditor({ player, playerNumber, onPlayerChange }) {
       <div className="game-fields athlete-fields">
         <label className="field-label">
           Player name
-          <input value={player.name} onChange={(event) => onPlayerChange('name', event.target.value)} />
+          <input
+            value={player.name}
+            onChange={(event) => onPlayerChange('name', event.target.value)}
+          />
         </label>
         <label className="field-label">
           Jersey number
-          <input value={player.jersey} onChange={(event) => onPlayerChange('jersey', event.target.value)} />
+          <input
+            value={player.jersey}
+            onChange={(event) => onPlayerChange('jersey', event.target.value)}
+          />
         </label>
       </div>
     </section>
@@ -55,7 +61,9 @@ export default function GameSetupModal({
   onClose,
 }) {
   const [enableCustomClock, setEnableCustomClock] = useState(customClockEnabled)
-  const [clockDurationInput, setClockDurationInput] = useState(formatGameClock(customClockDurationSeconds))
+  const [clockDurationInput, setClockDurationInput] = useState(
+    formatGameClock(customClockDurationSeconds),
+  )
   const [clockDurationError, setClockDurationError] = useState('')
 
   const applyClockSettings = (event) => {
@@ -79,18 +87,28 @@ export default function GameSetupModal({
 
   return (
     <div className="modal-backdrop" role="presentation">
-      <section className="modal setup-modal" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+      <section
+        className="modal setup-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="setup-title"
+      >
         <div className="modal-heading">
           <div>
             <span className="eyebrow">BEFORE TIP-OFF</span>
             <h2 id="setup-title">Game setup</h2>
           </div>
-          <button type="button" className="icon-button" onClick={onClose} aria-label="Close setup">×</button>
+          <button type="button" className="icon-button" onClick={onClose} aria-label="Close setup">
+            ×
+          </button>
         </div>
         <div className="game-fields setup-game-fields">
           <label className="field-label">
             Location
-            <input value={game.location} onChange={(event) => onGameChange({ ...game, location: event.target.value })} />
+            <input
+              value={game.location}
+              onChange={(event) => onGameChange({ ...game, location: event.target.value })}
+            />
           </label>
         </div>
         <form className="custom-clock-settings" onSubmit={applyClockSettings}>
@@ -130,7 +148,9 @@ export default function GameSetupModal({
               )}
             </label>
           )}
-          <button type="submit" className="clock-settings-button">Apply clock settings</button>
+          <button type="submit" className="clock-settings-button">
+            Apply clock settings
+          </button>
         </form>
         <section className="setup-player-picker" aria-label="Choose a player to edit">
           <h3>Players</h3>
@@ -146,14 +166,20 @@ export default function GameSetupModal({
                     aria-pressed={isSelected}
                     onClick={() => onPlayerSelect(rosterPlayer.id)}
                   >
-                    <span>#{rosterPlayer.jersey || '—'} {playerName}</span>
+                    <span>
+                      #{rosterPlayer.jersey || '—'} {playerName}
+                    </span>
                     <small>{game.teamA}</small>
                   </button>
                   <button
                     type="button"
                     className="remove-player"
                     aria-label={`Remove ${playerName}`}
-                    title={players.length === 1 ? 'At least one player must remain' : `Remove ${playerName}`}
+                    title={
+                      players.length === 1
+                        ? 'At least one player must remain'
+                        : `Remove ${playerName}`
+                    }
                     disabled={players.length === 1}
                     onClick={() => onPlayerRemove(rosterPlayer.id)}
                   >
@@ -173,12 +199,16 @@ export default function GameSetupModal({
           <TeamEditor
             team="Team A"
             title={game.teamA}
-            onTeamNameChange={(value) => onGameChange((currentGame) => ({ ...currentGame, teamA: value }))}
+            onTeamNameChange={(value) =>
+              onGameChange((currentGame) => ({ ...currentGame, teamA: value }))
+            }
           />
         </div>
         <div className="modal-footer">
           <span>Changes are saved to this game immediately.</span>
-          <button type="button" className="primary-button" onClick={onClose}>Save and close <span>→</span></button>
+          <button type="button" className="primary-button" onClick={onClose}>
+            Save and close <span>→</span>
+          </button>
         </div>
       </section>
     </div>

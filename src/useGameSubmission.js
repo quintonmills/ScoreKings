@@ -15,7 +15,9 @@ export function useGameSubmission() {
     setRequestState('sending')
     if (!finalizeEndpoint) {
       setRequestState('error')
-      setRequestMessage('Set VITE_API_BASE_URL to your deployed backend URL in Render, then redeploy the frontend.')
+      setRequestMessage(
+        'Set VITE_API_BASE_URL to your deployed backend URL in Render, then redeploy the frontend.',
+      )
       return
     }
     setRequestMessage(`Posting to ${finalizeEndpoint}…`)
@@ -27,7 +29,9 @@ export function useGameSubmission() {
       })
       if (!response.ok) {
         setRequestState('error')
-        setRequestMessage(`The server responded with ${response.status} ${response.statusText || ''}.`.trim())
+        setRequestMessage(
+          `The server responded with ${response.status} ${response.statusText || ''}.`.trim(),
+        )
         return
       }
       const responseText = await response.text()
@@ -39,26 +43,34 @@ export function useGameSubmission() {
       }
       const returnedPlayerIds = responseBody?.takeaways.map(({ playerId }) => playerId).sort()
       if (
-        !responseBody
-        || returnedPlayerIds?.length !== 1
-        || returnedPlayerIds[0] !== nextPayload.playerId
+        !responseBody ||
+        returnedPlayerIds?.length !== 1 ||
+        returnedPlayerIds[0] !== nextPayload.playerId
       ) {
         setPlayerTakeaways([])
         setRequestState('error')
-        setRequestMessage('The server accepted the game but did not return valid takeaways for the selected player.')
+        setRequestMessage(
+          'The server accepted the game but did not return valid takeaways for the selected player.',
+        )
         return
       }
       setPlayerTakeaways(responseBody.takeaways)
       setRequestState('success')
-      setRequestMessage([
-        `Generated three takeaways for ${responseBody.takeaways.length} ${responseBody.takeaways.length === 1 ? 'player' : 'players'}.`,
-        ...(responseBody.warnings || []),
-      ].join(' '))
+      setRequestMessage(
+        [
+          `Generated three takeaways for ${responseBody.takeaways.length} ${responseBody.takeaways.length === 1 ? 'player' : 'players'}.`,
+          ...(responseBody.warnings || []),
+        ].join(' '),
+      )
     } catch (error) {
       setRequestState('error')
-      setRequestMessage(error instanceof TypeError
-        ? `Could not reach ${new URL(finalizeEndpoint).origin}. Check that the Render service is available and its CORS_ORIGIN allows this frontend's exact origin.`
-        : error instanceof Error ? error.message : 'The request failed. Check that the backend is running.')
+      setRequestMessage(
+        error instanceof TypeError
+          ? `Could not reach ${new URL(finalizeEndpoint).origin}. Check that the Render service is available and its CORS_ORIGIN allows this frontend's exact origin.`
+          : error instanceof Error
+            ? error.message
+            : 'The request failed. Check that the backend is running.',
+      )
     }
   }
 

@@ -80,9 +80,7 @@ button {
   flex-direction: column;
   align-items: stretch;
   gap: 7px;
-  background:
-    radial-gradient(ellipse at 50% 115%, #292d28 0, transparent 55%),
-    #1a1c1f;
+  background: radial-gradient(ellipse at 50% 115%, #292d28 0, transparent 55%), #1a1c1f;
   border-bottom: 1px solid #303236;
 }
 
@@ -327,7 +325,10 @@ button {
   border-radius: 9px;
   background: #1d1f22;
   cursor: pointer;
-  transition: background 120ms ease, border-color 120ms ease, transform 120ms ease;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease,
+    transform 120ms ease;
   touch-action: manipulation;
 }
 
@@ -514,7 +515,10 @@ button {
   background: #282a2e;
   cursor: pointer;
   touch-action: manipulation;
-  transition: background 120ms ease, transform 120ms ease, border-color 120ms ease;
+  transition:
+    background 120ms ease,
+    transform 120ms ease,
+    border-color 120ms ease;
 }
 
 .action-button:hover:not(:disabled) {
@@ -618,7 +622,9 @@ button {
   font-size: 11px;
   font-weight: 800;
   cursor: pointer;
-  transition: background 120ms ease, transform 120ms ease;
+  transition:
+    background 120ms ease,
+    transform 120ms ease;
 }
 
 .primary-button {
@@ -807,7 +813,9 @@ button {
   border-radius: 12px;
   background: #141618;
   cursor: pointer;
-  transition: background-color 140ms ease, border-color 140ms ease;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease;
 }
 
 .custom-clock-toggle input::before {
@@ -818,7 +826,9 @@ button {
   border-radius: 50%;
   background: #92969b;
   content: '';
-  transition: transform 140ms ease, background-color 140ms ease;
+  transition:
+    transform 140ms ease,
+    background-color 140ms ease;
 }
 
 .custom-clock-toggle input:checked {
@@ -1270,8 +1280,12 @@ button {
 }
 
 @keyframes pulse {
-  from { opacity: 0.5; }
-  to { opacity: 1; }
+  from {
+    opacity: 0.5;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @media (max-width: 800px) {

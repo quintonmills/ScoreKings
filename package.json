@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "lint": "oxlint src",
     "test": "vitest run",
     "preview": "vite preview"
@@ -22,6 +24,7 @@
     "@vitejs/plugin-react": "^6.1.2",
     "jsdom": "^29.1.1",
     "oxlint": "^1.88.0",
+    "prettier": "^3.10.2",
     "vite": "^8.3.4",
     "vitest": "^4.1.12"
   }
