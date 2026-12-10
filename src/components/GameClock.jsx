@@ -1,8 +1,8 @@
-import { useImperativeHandle } from 'react'
+import { memo, useImperativeHandle } from 'react'
 import { formatGameClock } from '../gameState.js'
 import { useGameClock } from '../useGameClock.js'
 
-export default function GameClock({
+function GameClock({
   clockApiRef,
   initialClockSeconds,
   initialCustomClockEnabled,
@@ -53,3 +53,5 @@ export default function GameClock({
     </>
   )
 }
+
+export default memo(GameClock)

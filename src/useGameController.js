@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { createFinalizePayload, isFinalizePayloadWithinLimit } from './gamePayload.js'
 import { createInitialPlayers, getScore, initialGame, loadGameState } from './gameState.js'
 import { useGamePersistence } from './useGamePersistence.js'
@@ -59,40 +59,43 @@ export function useGameController() {
   const activePlayer = players.find((player) => player.id === activePlayerId) || players[0]
   const teamAScore = getScore(players, 'Team A')
   /** @param {GameActionDefinition} action */
-  const recordAction = (action) => {
-    if (!activePlayer) return
-    const timestamp = new Date().toISOString()
-    const clockSeconds = clockApiRef.current?.getClockSeconds() || 0
-    setPlayers((currentPlayers) =>
-      currentPlayers.map((player) =>
-        player.id === activePlayer.id
-          ? { ...player, [action.stat]: player[action.stat] + action.amount }
-          : player,
-      ),
-    )
-    setEvents((currentEvents) => [
-      ...currentEvents,
-      {
-        period: game.period,
-        playerId: activePlayer.id,
-        action: action.stat === 'pts' ? `PTS_${action.amount}` : action.stat.toUpperCase(),
-        timestamp,
-        gameClockSeconds: customClockEnabled
-          ? customClockDurationSeconds - clockSeconds
-          : clockSeconds,
-      },
-    ])
-    setHistory((currentHistory) => [
-      ...currentHistory,
-      {
-        playerId: activePlayer.id,
-        stat: action.stat,
-        amount: action.amount,
-      },
-    ])
-  }
+  const recordAction = useCallback(
+    (action) => {
+      if (!activePlayer) return
+      const timestamp = new Date().toISOString()
+      const clockSeconds = clockApiRef.current?.getClockSeconds() || 0
+      setPlayers((currentPlayers) =>
+        currentPlayers.map((player) =>
+          player.id === activePlayer.id
+            ? { ...player, [action.stat]: player[action.stat] + action.amount }
+            : player,
+        ),
+      )
+      setEvents((currentEvents) => [
+        ...currentEvents,
+        {
+          period: game.period,
+          playerId: activePlayer.id,
+          action: action.stat === 'pts' ? `PTS_${action.amount}` : action.stat.toUpperCase(),
+          timestamp,
+          gameClockSeconds: customClockEnabled
+            ? customClockDurationSeconds - clockSeconds
+            : clockSeconds,
+        },
+      ])
+      setHistory((currentHistory) => [
+        ...currentHistory,
+        {
+          playerId: activePlayer.id,
+          stat: action.stat,
+          amount: action.amount,
+        },
+      ])
+    },
+    [activePlayer, clockApiRef, customClockEnabled, customClockDurationSeconds, game.period],
+  )
 
-  const undoAction = () => {
+  const undoAction = useCallback(() => {
     const lastAction = history.at(-1)
     if (!lastAction) return
     setPlayers((currentPlayers) =>
@@ -104,29 +107,37 @@ export function useGameController() {
     )
     setHistory((currentHistory) => currentHistory.slice(0, -1))
     setEvents((currentEvents) => currentEvents.slice(0, -1))
-  }
+  }, [history])
 
   /** @param {'name' | 'jersey'} key @param {string} value */
-  const updatePlayer = (key, value) => {
-    setPlayers((currentPlayers) =>
-      currentPlayers.map((player) =>
-        player.id === activePlayerId ? { ...player, [key]: value } : player,
-      ),
-    )
-  }
+  const updatePlayer = useCallback(
+    (key, value) => {
+      setPlayers((currentPlayers) =>
+        currentPlayers.map((player) =>
+          player.id === activePlayerId ? { ...player, [key]: value } : player,
+        ),
+      )
+    },
+    [activePlayerId],
+  )
 
   /** @param {string} playerId */
-  const removePlayer = (playerId) => {
-    if (players.length <= 1 || !players.some((player) => player.id === playerId)) return
+  const removePlayer = useCallback(
+    (playerId) => {
+      if (players.length <= 1 || !players.some((player) => player.id === playerId)) return
 
-    const remainingPlayers = players.filter((player) => player.id !== playerId)
-    if (activePlayerId === playerId) setActivePlayerId(remainingPlayers[0].id)
-    setPlayers(remainingPlayers)
-    setEvents((currentEvents) => currentEvents.filter((event) => event.playerId !== playerId))
-    setHistory((currentHistory) => currentHistory.filter((action) => action.playerId !== playerId))
-  }
+      const remainingPlayers = players.filter((player) => player.id !== playerId)
+      if (activePlayerId === playerId) setActivePlayerId(remainingPlayers[0].id)
+      setPlayers(remainingPlayers)
+      setEvents((currentEvents) => currentEvents.filter((event) => event.playerId !== playerId))
+      setHistory((currentHistory) =>
+        currentHistory.filter((action) => action.playerId !== playerId),
+      )
+    },
+    [activePlayerId, players],
+  )
 
-  const resetBoard = () => {
+  const resetBoard = useCallback(() => {
     persistence.clearSavedGame()
     setGame(initialGame)
     setPlayers(createInitialPlayers())
@@ -140,9 +151,9 @@ export function useGameController() {
     setShowSetup(false)
     setPayload(null)
     submission.resetSubmission()
-  }
+  }, [clockApiRef, persistence.clearSavedGame, submission.resetSubmission])
 
-  const finalizeGame = () => {
+  const finalizeGame = useCallback(() => {
     const nextPayload = createFinalizePayload({
       player: activePlayer,
       events,
@@ -157,13 +168,25 @@ export function useGameController() {
     setPlayerTakeaways([])
     setPayload(nextPayload)
     void submission.sendPayload(nextPayload)
-  }
+  }, [
+    activePlayer,
+    events,
+    setPayload,
+    setPlayerTakeaways,
+    setRequestMessage,
+    setRequestState,
+    startedAt,
+    submission.sendPayload,
+  ])
 
-  const updateClockSettings = ({ enabled, durationSeconds }) => {
-    setCustomClockEnabled(enabled)
-    setCustomClockDurationSeconds(durationSeconds)
-    clockApiRef.current?.updateClockSettings({ enabled, durationSeconds })
-  }
+  const updateClockSettings = useCallback(
+    ({ enabled, durationSeconds }) => {
+      setCustomClockEnabled(enabled)
+      setCustomClockDurationSeconds(durationSeconds)
+      clockApiRef.current?.updateClockSettings({ enabled, durationSeconds })
+    },
+    [clockApiRef],
+  )
 
   return {
     game,

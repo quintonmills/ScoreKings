@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import { formatGameClock, parseGameClock } from '../gameState.js'
 
 function TeamEditor({ team, title, onTeamNameChange }) {
@@ -46,7 +46,7 @@ function AthleteEditor({ player, playerNumber, onPlayerChange }) {
   )
 }
 
-export default function GameSetupModal({
+function GameSetupModal({
   game,
   players,
   player,
@@ -214,3 +214,5 @@ export default function GameSetupModal({
     </div>
   )
 }
+
+export default memo(GameSetupModal)

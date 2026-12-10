@@ -1,3 +1,5 @@
+import { memo } from 'react'
+
 const takeawayLabels = {
   clutchProduction: 'Clutch production',
   trackedPlayContext: 'Tracked play context',
@@ -11,7 +13,7 @@ function formatTakeaway(value) {
   return value.trim()
 }
 
-export default function FinalizeModal({
+function FinalizeModal({
   playerTakeaways,
   requestState,
   requestMessage,
@@ -88,3 +90,5 @@ export default function FinalizeModal({
     </div>
   )
 }
+
+export default memo(FinalizeModal)

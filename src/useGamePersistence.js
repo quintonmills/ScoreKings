@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { GAME_CLOCK_STORAGE_KEY, GAME_STORAGE_KEY } from './gameState.js'
 
 /** @typedef {Omit<import('./gameState.js').GameState, 'version'>} PersistedGameData */
@@ -63,7 +63,7 @@ export function useGamePersistence(gameState, { hadLoadError, setStorageMessage,
     history,
   ])
 
-  const clearSavedGame = () => {
+  const clearSavedGame = useCallback(() => {
     try {
       window.localStorage.removeItem(GAME_STORAGE_KEY)
       window.localStorage.removeItem(GAME_CLOCK_STORAGE_KEY)
@@ -74,7 +74,7 @@ export function useGamePersistence(gameState, { hadLoadError, setStorageMessage,
         'Saved game data could not be cleared. The board will still reset, but saved data may return after refresh.',
       )
     }
-  }
+  }, [setStorageMessage])
 
   return {
     clearSavedGame,

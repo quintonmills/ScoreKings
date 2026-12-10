@@ -1,3 +1,4 @@
+import { useCallback } from 'react'
 import GameBoard from './components/GameBoard.jsx'
 import FinalizeModal from './components/FinalizeModal.jsx'
 import GameSetupModal from './components/GameSetupModal.jsx'
@@ -6,10 +7,26 @@ import './App.css'
 
 function App() {
   const gameController = useGameController()
+  const openSetup = useCallback(
+    () => gameController.setShowSetup(true),
+    [gameController.setShowSetup],
+  )
+  const closeSetup = useCallback(
+    () => gameController.setShowSetup(false),
+    [gameController.setShowSetup],
+  )
+  const retryFinalize = useCallback(
+    () => void gameController.sendPayload(gameController.payload),
+    [gameController.payload, gameController.sendPayload],
+  )
+  const closeFinalize = useCallback(
+    () => gameController.setPayload(null),
+    [gameController.setPayload],
+  )
 
   return (
     <>
-      <GameBoard {...gameController} onOpenSetup={() => gameController.setShowSetup(true)} />
+      <GameBoard {...gameController} onOpenSetup={openSetup} />
       {gameController.showSetup && (
         <GameSetupModal
           game={gameController.game}
@@ -27,7 +44,7 @@ function App() {
           onPlayerChange={gameController.updatePlayer}
           onPlayerSelect={gameController.setActivePlayerId}
           onPlayerRemove={gameController.removePlayer}
-          onClose={() => gameController.setShowSetup(false)}
+          onClose={closeSetup}
         />
       )}
       {gameController.payload && (
@@ -35,8 +52,8 @@ function App() {
           playerTakeaways={gameController.playerTakeaways}
           requestState={gameController.requestState}
           requestMessage={gameController.requestMessage}
-          onRetry={() => void gameController.sendPayload(gameController.payload)}
-          onClose={() => gameController.setPayload(null)}
+          onRetry={retryFinalize}
+          onClose={closeFinalize}
         />
       )}
     </>

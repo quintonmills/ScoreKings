@@ -1,7 +1,8 @@
+import { memo } from 'react'
 import { actions } from '../gameState.js'
 import GameClock from './GameClock.jsx'
 
-export default function GameBoard({
+function GameBoard({
   game,
   setGame,
   onOpenSetup,
@@ -178,3 +179,5 @@ export default function GameBoard({
     </main>
   )
 }
+
+export default memo(GameBoard)
