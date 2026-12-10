@@ -1,4 +1,5 @@
-import { actions, formatGameClock } from '../gameState.js'
+import { actions } from '../gameState.js'
+import GameClock from './GameClock.jsx'
 
 export default function GameBoard({
   game,
@@ -7,12 +8,12 @@ export default function GameBoard({
   players,
   activePlayer,
   setActivePlayerId,
-  clockSeconds,
-  setClockSeconds,
+  clockApiRef,
+  clockInitialSeconds,
+  clockStartedAt,
+  onClockStorageError,
   customClockEnabled,
   customClockDurationSeconds,
-  isClockRunning,
-  setIsClockRunning,
   history,
   storageMessage,
   requestState,
@@ -47,26 +48,14 @@ export default function GameBoard({
               ))}
             </select>
           </label>
-          <div className="clock-readout">
-            <div className="game-clock" aria-live="off">
-              <span className={`clock-dot ${isClockRunning ? 'is-running' : ''}`} />
-              {formatGameClock(clockSeconds)}
-            </div>
-            <span className="clock-caption">GAME CLOCK</span>
-          </div>
-          <button
-            className="clock-control"
-            type="button"
-            onClick={() => {
-              if (!isClockRunning && customClockEnabled && clockSeconds === 0) {
-                setClockSeconds(customClockDurationSeconds)
-              }
-              setIsClockRunning((running) => !running)
-            }}
-            aria-label={isClockRunning ? 'Pause game clock' : 'Start game clock'}
-          >
-            {isClockRunning ? 'Pause' : clockSeconds > 0 ? 'Resume' : 'Start'}
-          </button>
+          <GameClock
+            clockApiRef={clockApiRef}
+            initialClockSeconds={clockInitialSeconds}
+            initialCustomClockEnabled={customClockEnabled}
+            initialCustomClockDurationSeconds={customClockDurationSeconds}
+            startedAt={clockStartedAt}
+            onStorageError={onClockStorageError}
+          />
           <button
             type="button"
             className="setup-button"

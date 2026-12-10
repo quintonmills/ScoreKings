@@ -1,7 +1,6 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { createFinalizePayload, isFinalizePayloadWithinLimit } from './gamePayload.js'
 import { createInitialPlayers, getScore, initialGame, loadGameState } from './gameState.js'
-import { useGameClock } from './useGameClock.js'
 import { useGamePersistence } from './useGamePersistence.js'
 import { useGameSubmission } from './useGameSubmission.js'
 
@@ -22,13 +21,13 @@ export function useGameController() {
   const [showSetup, setShowSetup] = useState(false)
   const [payload, setPayload] = useState(null)
   const [storageMessage, setStorageMessage] = useState(loadedState.storageError)
-  const clock = useGameClock({
-    initialClockSeconds: loadedState.clockSeconds,
-    initialCustomClockEnabled: loadedState.customClockEnabled,
-    initialCustomClockDurationSeconds: loadedState.customClockDurationSeconds,
-    startedAt,
-    onStorageError: setStorageMessage,
-  })
+  const [customClockEnabled, setCustomClockEnabled] = useState(
+    () => loadedState.customClockEnabled || false,
+  )
+  const [customClockDurationSeconds, setCustomClockDurationSeconds] = useState(
+    () => loadedState.customClockDurationSeconds || 10 * 60,
+  )
+  const clockApiRef = useRef(null)
   const persistence = useGamePersistence(
     {
       game,
@@ -36,25 +35,18 @@ export function useGameController() {
       activePlayerId,
       events,
       startedAt,
-      clockSeconds: clock.clockSeconds,
-      customClockEnabled: clock.customClockEnabled,
-      customClockDurationSeconds: clock.customClockDurationSeconds,
+      clockSeconds: loadedState.clockSeconds || 0,
+      customClockEnabled,
+      customClockDurationSeconds,
       history,
     },
     {
       hadLoadError: Boolean(loadedState.storageError),
       setStorageMessage,
+      clockApiRef,
     },
   )
   const submission = useGameSubmission()
-  const {
-    clockSeconds,
-    setClockSeconds,
-    customClockEnabled,
-    customClockDurationSeconds,
-    isClockRunning,
-    setIsClockRunning,
-  } = clock
   const {
     requestState,
     requestMessage,
@@ -70,6 +62,7 @@ export function useGameController() {
   const recordAction = (action) => {
     if (!activePlayer) return
     const timestamp = new Date().toISOString()
+    const clockSeconds = clockApiRef.current?.getClockSeconds() || 0
     setPlayers((currentPlayers) =>
       currentPlayers.map((player) =>
         player.id === activePlayer.id
@@ -140,7 +133,9 @@ export function useGameController() {
     setActivePlayerId('p1')
     setEvents([])
     setStartedAt(new Date().toISOString())
-    clock.resetClock()
+    clockApiRef.current?.resetClock()
+    setCustomClockEnabled(false)
+    setCustomClockDurationSeconds(10 * 60)
     setHistory([])
     setShowSetup(false)
     setPayload(null)
@@ -164,6 +159,12 @@ export function useGameController() {
     void submission.sendPayload(nextPayload)
   }
 
+  const updateClockSettings = ({ enabled, durationSeconds }) => {
+    setCustomClockEnabled(enabled)
+    setCustomClockDurationSeconds(durationSeconds)
+    clockApiRef.current?.updateClockSettings({ enabled, durationSeconds })
+  }
+
   return {
     game,
     setGame,
@@ -171,12 +172,12 @@ export function useGameController() {
     activePlayer,
     setActivePlayerId,
     teamAScore,
-    clockSeconds,
-    setClockSeconds,
+    clockApiRef,
+    clockInitialSeconds: loadedState.clockSeconds || 0,
+    clockStartedAt: startedAt,
+    onClockStorageError: setStorageMessage,
     customClockEnabled,
     customClockDurationSeconds,
-    isClockRunning,
-    setIsClockRunning,
     history,
     showSetup,
     setShowSetup,
@@ -190,7 +191,7 @@ export function useGameController() {
     undoAction,
     updatePlayer,
     removePlayer,
-    updateClockSettings: clock.updateClockSettings,
+    updateClockSettings,
     resetBoard,
     sendPayload: submission.sendPayload,
     finalizeGame,

@@ -5,9 +5,13 @@ import { GAME_CLOCK_STORAGE_KEY, GAME_STORAGE_KEY } from './gameState.js'
 
 /**
  * @param {PersistedGameData} gameState
- * @param {{ hadLoadError: boolean, setStorageMessage: (message: string) => void }} options
+ * @param {{
+ *   hadLoadError: boolean,
+ *   setStorageMessage: (message: string) => void,
+ *   clockApiRef: { current: { getClockSeconds: () => number } | null }
+ * }} options
  */
-export function useGamePersistence(gameState, { hadLoadError, setStorageMessage }) {
+export function useGamePersistence(gameState, { hadLoadError, setStorageMessage, clockApiRef }) {
   const skipNextSave = useRef(hadLoadError)
   const {
     game,
@@ -37,7 +41,7 @@ export function useGamePersistence(gameState, { hadLoadError, setStorageMessage 
           activePlayerId,
           events,
           startedAt,
-          clockSeconds,
+          clockSeconds: clockApiRef.current?.getClockSeconds() ?? clockSeconds,
           customClockEnabled,
           customClockDurationSeconds,
           history,
@@ -53,6 +57,7 @@ export function useGamePersistence(gameState, { hadLoadError, setStorageMessage 
     activePlayerId,
     events,
     startedAt,
+    clockApiRef,
     customClockEnabled,
     customClockDurationSeconds,
     history,
