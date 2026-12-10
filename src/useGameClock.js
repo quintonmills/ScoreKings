@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { GAME_CLOCK_STORAGE_KEY } from './gameState.js'
 
 /**
@@ -27,7 +27,12 @@ export function useGameClock({
   const [isClockRunning, setIsClockRunning] = useState(false)
   const clockSecondsRef = useRef(clockSeconds)
   clockSecondsRef.current = clockSeconds
-  const saveClockCheckpoint = (seconds, gameStartedAt) => {
+  const startedAtRef = useRef(startedAt)
+  startedAtRef.current = startedAt
+  const onStorageErrorRef = useRef(onStorageError)
+  onStorageErrorRef.current = onStorageError
+
+  const saveClockCheckpoint = useCallback((seconds, gameStartedAt) => {
     try {
       window.localStorage.setItem(
         GAME_CLOCK_STORAGE_KEY,
@@ -38,18 +43,15 @@ export function useGameClock({
         }),
       )
     } catch {
-      onStorageError('Game clock could not be saved in this browser. Check available storage.')
+      onStorageErrorRef.current(
+        'Game clock could not be saved in this browser. Check available storage.',
+      )
     }
-  }
+  }, [])
 
   useEffect(() => {
-    if (!isClockRunning || clockSeconds % 5 === 0) {
-      saveClockCheckpoint(clockSeconds, startedAt)
-    }
-  }, [isClockRunning, clockSeconds, startedAt])
-
-  useEffect(() => {
-    const saveCurrentClock = () => saveClockCheckpoint(clockSecondsRef.current, startedAt)
+    const saveCurrentClock = () =>
+      saveClockCheckpoint(clockSecondsRef.current, startedAtRef.current)
     const saveClockWhenHidden = () => {
       if (document.visibilityState === 'hidden') saveCurrentClock()
     }
@@ -59,37 +61,54 @@ export function useGameClock({
       window.removeEventListener('pagehide', saveCurrentClock)
       document.removeEventListener('visibilitychange', saveClockWhenHidden)
     }
-  }, [startedAt])
+  }, [saveClockCheckpoint])
+
+  useEffect(() => {
+    if (isClockRunning) return undefined
+    saveClockCheckpoint(clockSecondsRef.current, startedAtRef.current)
+    return undefined
+  }, [isClockRunning, saveClockCheckpoint])
 
   useEffect(() => {
     if (!isClockRunning) return undefined
     const intervalId = window.setInterval(() => {
-      if (customClockEnabled) {
-        setClockSeconds((seconds) => Math.max(0, seconds - 1))
-      } else {
-        setClockSeconds((seconds) => seconds + 1)
+      const nextSeconds = customClockEnabled
+        ? Math.max(0, clockSecondsRef.current - 1)
+        : clockSecondsRef.current + 1
+      clockSecondsRef.current = nextSeconds
+      setClockSeconds(nextSeconds)
+      if (nextSeconds % 5 === 0) {
+        saveClockCheckpoint(nextSeconds, startedAtRef.current)
       }
     }, 1000)
     return () => window.clearInterval(intervalId)
-  }, [isClockRunning, customClockEnabled])
+  }, [customClockEnabled, isClockRunning, saveClockCheckpoint])
 
   useEffect(() => {
     if (customClockEnabled && clockSeconds === 0) setIsClockRunning(false)
   }, [customClockEnabled, clockSeconds])
 
-  const updateClockSettings = ({ enabled, durationSeconds }) => {
-    setIsClockRunning(false)
-    setCustomClockEnabled(enabled)
-    setCustomClockDurationSeconds(durationSeconds)
-    setClockSeconds(enabled ? durationSeconds : 0)
-  }
+  const updateClockSettings = useCallback(
+    ({ enabled, durationSeconds }) => {
+      const nextSeconds = enabled ? durationSeconds : 0
+      setIsClockRunning(false)
+      setCustomClockEnabled(enabled)
+      setCustomClockDurationSeconds(durationSeconds)
+      setClockSeconds(nextSeconds)
+      saveClockCheckpoint(nextSeconds, startedAtRef.current)
+    },
+    [saveClockCheckpoint],
+  )
 
-  const resetClock = () => {
+  const resetClock = useCallback(() => {
     setClockSeconds(0)
     setCustomClockEnabled(false)
     setCustomClockDurationSeconds(10 * 60)
     setIsClockRunning(false)
-  }
+    saveClockCheckpoint(0, startedAtRef.current)
+  }, [saveClockCheckpoint])
+
+  const getClockSeconds = useCallback(() => clockSecondsRef.current, [])
 
   return {
     clockSeconds,
@@ -100,5 +119,6 @@ export function useGameClock({
     setIsClockRunning,
     updateClockSettings,
     resetClock,
+    getClockSeconds,
   }
 }

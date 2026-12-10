@@ -38,6 +38,7 @@ describe('game setup', () => {
 
     await user.clear(screen.getByRole('textbox', { name: 'Player name' }))
     await user.type(screen.getByRole('textbox', { name: 'Player name' }), 'Jordan')
+    expect(container.querySelector('.active-player-copy strong').textContent).toBe('Marcus')
     await user.clear(screen.getByRole('textbox', { name: 'Jersey number' }))
     await user.type(screen.getByRole('textbox', { name: 'Jersey number' }), '23')
     expect(screen.getByRole('button', { name: /#23 Jordan/ }).textContent).toContain('Red Team')

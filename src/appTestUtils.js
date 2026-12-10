@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, vi } from 'vitest'
 import { createElement } from 'react'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App.jsx'
+import { GAME_STORAGE_KEY } from './gameState.js'
 
 const storedValues = new Map()
 export const localStorageMock = {
@@ -15,6 +16,14 @@ export const localStorageMock = {
 export function openSetup() {
   render(createElement(App))
   return userEvent.setup().click(screen.getByRole('button', { name: 'Game settings' }))
+}
+
+export function waitForSavedGame() {
+  return waitFor(() => {
+    const raw = window.localStorage.getItem(GAME_STORAGE_KEY)
+    if (!raw) throw new Error('Game state has not been saved yet.')
+    return JSON.parse(raw)
+  })
 }
 
 export function setupAppTestEnvironment() {

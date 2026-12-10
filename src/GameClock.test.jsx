@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import App from './App.jsx'
-import { localStorageMock, setupAppTestEnvironment } from './appTestUtils.js'
+import { GAME_PERSISTENCE_DEBOUNCE_MS } from './debounce.js'
+import { localStorageMock, setupAppTestEnvironment, waitForSavedGame } from './appTestUtils.js'
 
 setupAppTestEnvironment()
 
@@ -33,6 +34,9 @@ describe('game clock', () => {
     vi.useFakeTimers()
     const setItem = vi.spyOn(localStorageMock, 'setItem')
     render(<App />)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(GAME_PERSISTENCE_DEBOUNCE_MS)
+    })
     setItem.mockClear()
 
     fireEvent.click(screen.getByRole('button', { name: 'Start game clock' }))
@@ -47,6 +51,9 @@ describe('game clock', () => {
     })
 
     fireEvent.click(screen.getByRole('button', { name: /REBREBOUND/ }))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(GAME_PERSISTENCE_DEBOUNCE_MS)
+    })
     expect(JSON.parse(window.localStorage.getItem('scorekings-game-state-v1')).clockSeconds).toBe(5)
 
     fireEvent.click(screen.getByRole('button', { name: 'Pause game clock' }))
@@ -89,8 +96,9 @@ describe('game clock', () => {
     expect(screen.getByText('00:01')).toBeTruthy()
   })
 
-  it('rejects invalid custom countdown durations without changing the clock', () => {
+  it('rejects invalid custom countdown durations without changing the clock', async () => {
     render(<App />)
+    await waitForSavedGame()
     fireEvent.click(screen.getByRole('button', { name: 'Game settings' }))
     fireEvent.click(screen.getByRole('switch', { name: 'Enable custom countdown' }))
     fireEvent.change(screen.getByRole('textbox', { name: 'Custom countdown duration (MM:SS)' }), {
@@ -105,7 +113,7 @@ describe('game clock', () => {
     ).toBe(false)
   })
 
-  it('persists custom countdown settings across a page reload', () => {
+  it('persists custom countdown settings across a page reload', async () => {
     const firstRender = render(<App />)
     fireEvent.click(screen.getByRole('button', { name: 'Game settings' }))
     fireEvent.click(screen.getByRole('switch', { name: 'Enable custom countdown' }))
@@ -113,7 +121,7 @@ describe('game clock', () => {
       target: { value: '01:15' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Apply clock settings' }))
-    expect(JSON.parse(window.localStorage.getItem('scorekings-game-state-v1'))).toMatchObject({
+    await expect(waitForSavedGame()).resolves.toMatchObject({
       version: 3,
       customClockEnabled: true,
       customClockDurationSeconds: 75,

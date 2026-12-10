@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App.jsx'
-import { setupAppTestEnvironment } from './appTestUtils.js'
+import { setupAppTestEnvironment, waitForSavedGame } from './appTestUtils.js'
 
 setupAppTestEnvironment()
 
@@ -53,7 +53,7 @@ describe('game state persistence', () => {
     )
     await user.click(screen.getByRole('button', { name: /Save and close/ }))
 
-    const savedState = JSON.parse(window.localStorage.getItem('scorekings-game-state-v1'))
+    const savedState = await waitForSavedGame()
     expect(savedState.players.map((player) => player.id)).toEqual(['p1'])
     expect(savedState.activePlayerId).toBe('p1')
     expect(savedState.events).toEqual([])
@@ -75,7 +75,7 @@ describe('game state persistence', () => {
     await user.type(teamAName, 'Falcons')
     await user.click(screen.getByRole('button', { name: /Save and close/ }))
 
-    const savedState = JSON.parse(window.localStorage.getItem('scorekings-game-state-v1'))
+    const savedState = await waitForSavedGame()
     expect(savedState.players).toHaveLength(1)
     expect(savedState.activePlayerId).toBe('p1')
     expect(savedState.events).toHaveLength(2)
@@ -97,7 +97,7 @@ describe('game state persistence', () => {
     const user = userEvent.setup()
     const { container } = render(<App />)
     await user.click(screen.getByRole('button', { name: /\+2/ }))
-    expect(window.localStorage.getItem('scorekings-game-state-v1')).toBeTruthy()
+    expect(await waitForSavedGame()).toBeTruthy()
 
     await user.click(screen.getByRole('button', { name: 'Reset Board' }))
 

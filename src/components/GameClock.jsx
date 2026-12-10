@@ -21,11 +21,11 @@ function GameClock({
   useImperativeHandle(
     clockApiRef,
     () => ({
-      getClockSeconds: () => clock.clockSeconds,
+      getClockSeconds: clock.getClockSeconds,
       updateClockSettings: clock.updateClockSettings,
       resetClock: clock.resetClock,
     }),
-    [clock],
+    [clock.getClockSeconds, clock.resetClock, clock.updateClockSettings],
   )
 
   return (

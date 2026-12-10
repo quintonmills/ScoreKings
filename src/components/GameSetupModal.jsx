@@ -1,7 +1,7 @@
-import { memo, useState } from 'react'
+import { memo, useEffect, useState } from 'react'
 import { formatGameClock, parseGameClock } from '../gameState.js'
 
-function TeamEditor({ team, title, onTeamNameChange }) {
+function TeamEditor({ team, title, onTeamNameChange, onTeamNameBlur }) {
   return (
     <section className="team-editor">
       <div className="editor-heading">
@@ -13,6 +13,7 @@ function TeamEditor({ team, title, onTeamNameChange }) {
         <input
           value={title}
           onChange={(event) => onTeamNameChange(event.target.value)}
+          onBlur={onTeamNameBlur}
           placeholder="Team name"
         />
       </label>
@@ -20,7 +21,7 @@ function TeamEditor({ team, title, onTeamNameChange }) {
   )
 }
 
-function AthleteEditor({ player, playerNumber, onPlayerChange }) {
+function AthleteEditor({ player, playerNumber, onPlayerChange, onPlayerBlur }) {
   return (
     <section className="athlete-editor" aria-labelledby="player-details-title">
       <div className="editor-heading">
@@ -32,6 +33,7 @@ function AthleteEditor({ player, playerNumber, onPlayerChange }) {
           <input
             value={player.name}
             onChange={(event) => onPlayerChange('name', event.target.value)}
+            onBlur={onPlayerBlur}
           />
         </label>
         <label className="field-label">
@@ -39,6 +41,7 @@ function AthleteEditor({ player, playerNumber, onPlayerChange }) {
           <input
             value={player.jersey}
             onChange={(event) => onPlayerChange('jersey', event.target.value)}
+            onBlur={onPlayerBlur}
           />
         </label>
       </div>
@@ -60,11 +63,40 @@ function GameSetupModal({
   onPlayerRemove,
   onClose,
 }) {
+  const [location, setLocation] = useState(game.location)
+  const [teamA, setTeamA] = useState(game.teamA)
+  const [playerName, setPlayerName] = useState(player.name)
+  const [jersey, setJersey] = useState(player.jersey)
   const [enableCustomClock, setEnableCustomClock] = useState(customClockEnabled)
   const [clockDurationInput, setClockDurationInput] = useState(
     formatGameClock(customClockDurationSeconds),
   )
   const [clockDurationError, setClockDurationError] = useState('')
+
+  useEffect(() => {
+    setLocation(game.location)
+    setTeamA(game.teamA)
+  }, [game.location, game.teamA])
+
+  useEffect(() => {
+    setPlayerName(player.name)
+    setJersey(player.jersey)
+  }, [player.id, player.name, player.jersey])
+
+  const commitGameDetails = () => {
+    if (location === game.location && teamA === game.teamA) return
+    onGameChange({ ...game, location, teamA })
+  }
+
+  const commitPlayerDetails = () => {
+    if (playerName !== player.name) onPlayerChange('name', playerName)
+    if (jersey !== player.jersey) onPlayerChange('jersey', jersey)
+  }
+
+  const commitSetup = () => {
+    commitGameDetails()
+    commitPlayerDetails()
+  }
 
   const applyClockSettings = (event) => {
     event.preventDefault()
@@ -85,6 +117,10 @@ function GameSetupModal({
     setClockDurationError('')
   }
 
+  const visiblePlayers = players.map((rosterPlayer) =>
+    rosterPlayer.id === player.id ? { ...rosterPlayer, name: playerName, jersey } : rosterPlayer,
+  )
+
   return (
     <div className="modal-backdrop" role="presentation">
       <section
@@ -98,7 +134,15 @@ function GameSetupModal({
             <span className="eyebrow">BEFORE TIP-OFF</span>
             <h2 id="setup-title">Game setup</h2>
           </div>
-          <button type="button" className="icon-button" onClick={onClose} aria-label="Close setup">
+          <button
+            type="button"
+            className="icon-button"
+            onClick={() => {
+              commitSetup()
+              onClose()
+            }}
+            aria-label="Close setup"
+          >
             ×
           </button>
         </div>
@@ -106,8 +150,9 @@ function GameSetupModal({
           <label className="field-label">
             Location
             <input
-              value={game.location}
-              onChange={(event) => onGameChange({ ...game, location: event.target.value })}
+              value={location}
+              onChange={(event) => setLocation(event.target.value)}
+              onBlur={commitGameDetails}
             />
           </label>
         </div>
@@ -155,8 +200,8 @@ function GameSetupModal({
         <section className="setup-player-picker" aria-label="Choose a player to edit">
           <h3>Players</h3>
           <div className="setup-player-options">
-            {players.map((rosterPlayer, index) => {
-              const playerName = rosterPlayer.name || `Player ${index + 1}`
+            {visiblePlayers.map((rosterPlayer, index) => {
+              const rosterPlayerName = rosterPlayer.name || `Player ${index + 1}`
               const isSelected = rosterPlayer.id === player.id
               return (
                 <div className="setup-player-option" key={rosterPlayer.id}>
@@ -164,24 +209,30 @@ function GameSetupModal({
                     type="button"
                     className={`setup-player-choice ${isSelected ? 'is-selected' : ''}`}
                     aria-pressed={isSelected}
-                    onClick={() => onPlayerSelect(rosterPlayer.id)}
+                    onClick={() => {
+                      commitPlayerDetails()
+                      onPlayerSelect(rosterPlayer.id)
+                    }}
                   >
                     <span>
-                      #{rosterPlayer.jersey || '—'} {playerName}
+                      #{rosterPlayer.jersey || '—'} {rosterPlayerName}
                     </span>
-                    <small>{game.teamA}</small>
+                    <small>{teamA}</small>
                   </button>
                   <button
                     type="button"
                     className="remove-player"
-                    aria-label={`Remove ${playerName}`}
+                    aria-label={`Remove ${rosterPlayerName}`}
                     title={
                       players.length === 1
                         ? 'At least one player must remain'
-                        : `Remove ${playerName}`
+                        : `Remove ${rosterPlayerName}`
                     }
                     disabled={players.length === 1}
-                    onClick={() => onPlayerRemove(rosterPlayer.id)}
+                    onClick={() => {
+                      commitSetup()
+                      onPlayerRemove(rosterPlayer.id)
+                    }}
                   >
                     ×
                   </button>
@@ -191,22 +242,32 @@ function GameSetupModal({
           </div>
         </section>
         <AthleteEditor
-          player={player}
+          player={{ ...player, name: playerName, jersey }}
           playerNumber={activePlayerNumber}
-          onPlayerChange={onPlayerChange}
+          onPlayerChange={(key, value) => {
+            if (key === 'name') setPlayerName(value)
+            if (key === 'jersey') setJersey(value)
+          }}
+          onPlayerBlur={commitPlayerDetails}
         />
         <div className="team-editors">
           <TeamEditor
             team="Team A"
-            title={game.teamA}
-            onTeamNameChange={(value) =>
-              onGameChange((currentGame) => ({ ...currentGame, teamA: value }))
-            }
+            title={teamA}
+            onTeamNameChange={setTeamA}
+            onTeamNameBlur={commitGameDetails}
           />
         </div>
         <div className="modal-footer">
-          <span>Changes are saved to this game immediately.</span>
-          <button type="button" className="primary-button" onClick={onClose}>
+          <span>Typing stays in this form until you leave a field or save.</span>
+          <button
+            type="button"
+            className="primary-button"
+            onClick={() => {
+              commitSetup()
+              onClose()
+            }}
+          >
             Save and close <span>→</span>
           </button>
         </div>
